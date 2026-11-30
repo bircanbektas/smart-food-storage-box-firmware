@@ -13,7 +13,6 @@ SensorService sensors;
 DisplayService screen;
 NetworkService network;
 smartbox::Monitor monitor{config::kLimits};
-smartbox::DebouncedButton button{config::kButtonDebounceMs};
 uint32_t lastSampleMs = 0;
 uint32_t lastLogMs = 0;
 uint32_t sequence = 0;
@@ -29,7 +28,6 @@ void logTelemetry(uint32_t now) {
 void setup() {
     Serial.begin(115200);
     Serial.println("# SmartBox 0.1.0 - storage conditions prototype");
-    pinMode(pins::kButton, INPUT_PULLUP);
     Wire.begin(pins::kSda, pins::kScl, device::kI2cClockHz);
     Wire.setTimeOut(device::kI2cTimeoutMs);
     sensors.begin(millis());
@@ -42,7 +40,6 @@ void setup() {
 
 void loop() {
     uint32_t now = millis();
-    if (button.update(digitalRead(pins::kButton) == LOW, now)) { screen.wake(now); }
     if (smartbox::due(now, lastSampleMs, config::kSamplePeriodMs)) {
         lastSampleMs = now;
         const auto sample = sensors.read(now, ++sequence);

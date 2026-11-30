@@ -33,10 +33,10 @@
 namespace pins {
 inline constexpr int kSda = 21;
 inline constexpr int kScl = 22;
-inline constexpr int kButton = 33; // normally-open contact to GND
-inline constexpr int kMqAnalog = 34; // ADC1; input-only, external 1:2 divider
-inline constexpr int kBatteryAnalog = 35; // ADC1; input-only
-inline constexpr int kMqHeaterEnable = 27; // active-HIGH EXTERNAL load switch
+// No push button: removed in the Week 4 team meeting (24.11.2026).
+inline constexpr int kMqAnalog = 34; // ADC1; input-only, external divider (values set by circuit schematic)
+inline constexpr int kBatteryAnalog = 35; // ADC1; input-only (optional battery measurement)
+inline constexpr int kMqHeaterEnable = 25; // active-HIGH external heater switch (pin from the Week 4 pin assignment)
 } // namespace pins
 
 namespace device {
@@ -46,9 +46,11 @@ inline constexpr uint8_t kBmpPrimaryAddress = 0x76;
 inline constexpr uint8_t kBmpAlternateAddress = 0x77;
 inline constexpr uint32_t kI2cClockHz = 100000U;
 inline constexpr uint16_t kI2cTimeoutMs = 50U;
-// Conservative startup qualification on EVERY boot. No heater duty-cycling.
-// Shorten only after a documented stability experiment for the actual sensor.
-inline constexpr uint32_t kMqWarmupMs = 48UL * 60UL * 60UL * 1000UL;
+// Heater time before each gas reading (power budget: 90 s every 60 min).
+// A new MQ-135 needs a one-time 24-48 h burn-in BEFORE use (done on the bench,
+// not in this firmware). Whether 90 s is enough for a stable reading must be
+// checked in the testing phase.
+inline constexpr uint32_t kMqHeatBeforeReadMs = 90UL * 1000UL;
 inline constexpr unsigned kAdcSamples = 16;
 // VBAT -> 220k -> ADC35 -> 100k -> GND. Verify actual resistor values.
 inline constexpr float kBatteryDividerRatio = 3.2F;

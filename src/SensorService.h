@@ -19,6 +19,6 @@ private:
     bool ahtReady_ = false;
     bool bmpReady_ = false;
     uint32_t lastRetryMs_ = 0;
-    smartbox::WarmupGate heaterWarmup_{device::kMqWarmupMs};
+    smartbox::WarmupGate heaterWarmup_{device::kMqHeatBeforeReadMs};
 #endif
 };
