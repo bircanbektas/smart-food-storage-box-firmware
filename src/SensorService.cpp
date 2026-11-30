@@ -14,11 +14,7 @@ void SensorService::begin(uint32_t now) {
     analogSetPinAttenuation(pins::kMqAnalog, ADC_11db);
     analogSetPinAttenuation(pins::kBatteryAnalog, ADC_11db);
     tryInitialize(now);
-#if SMARTBOX_MQ135
-    // Switch ONLY the MQ135 branch, never the ESP32's own supply.
-    digitalWrite(pins::kMqHeaterEnable, HIGH);
-    heaterWarmup_.start(now);
-#endif
+    // The heater stays OFF here; readGas() turns it on only for a gas reading.
 #endif
 }
 
@@ -63,21 +59,30 @@ smartbox::Sample SensorService::read(uint32_t now, uint32_t sequence) {
         sample.pressureHpa = {bmp_.readPressure() / 100.0F, true};
         if (!smartbox::validPressure(sample.pressureHpa)) { bmpReady_ = false; }
     }
-#if SMARTBOX_MQ135
-    sample.gasState = smartbox::GasState::Warming;
-    if (heaterWarmup_.ready(now)) {
-        uint32_t sum = 0;
-        for (unsigned i = 0; i < device::kAdcSamples; ++i) { sum += analogRead(pins::kMqAnalog); }
-        sample.gasAdc = static_cast<uint16_t>(sum / device::kAdcSamples);
-        sample.gasValid = sample.gasAdc < 4095U;
-        sample.gasState = sample.gasValid ? smartbox::GasState::RawOnly : smartbox::GasState::Fault;
-    }
-#endif
 #if SMARTBOX_BATTERY_ADC
     uint32_t millivolts = 0;
     for (unsigned i = 0; i < device::kAdcSamples; ++i) { millivolts += analogReadMilliVolts(pins::kBatteryAnalog); }
     sample.batteryV = {static_cast<float>(millivolts) / device::kAdcSamples / 1000.0F * device::kBatteryDividerRatio, true};
 #endif
     return sample;
+#endif
+}
+
+void SensorService::readGas(smartbox::Sample& sample) {
+#if SMARTBOX_SIMULATION
+    (void)sample; // The simulated sample already contains an example gas value.
+#elif SMARTBOX_MQ135
+    // Heater on ONLY for this reading (power budget: ~90 s every 60 min).
+    // The switch powers only the MQ-135 branch, never the ESP32 itself.
+    digitalWrite(pins::kMqHeaterEnable, HIGH);
+    delay(device::kMqHeatBeforeReadMs);
+    uint32_t sum = 0;
+    for (unsigned i = 0; i < device::kAdcSamples; ++i) { sum += analogRead(pins::kMqAnalog); }
+    digitalWrite(pins::kMqHeaterEnable, LOW);
+    sample.gasAdc = static_cast<uint16_t>(sum / device::kAdcSamples);
+    sample.gasValid = sample.gasAdc < 4095U; // 4095 = ADC saturated -> fault
+    sample.gasState = sample.gasValid ? smartbox::GasState::RawOnly : smartbox::GasState::Fault;
+#else
+    (void)sample; // MQ-135 branch is disabled in this build (gas state stays "disabled").
 #endif
 }

@@ -16,6 +16,14 @@ void DisplayService::begin(uint32_t now) {
     (void)now;
 #endif
 }
+bool DisplayService::ready() const {
+#if SMARTBOX_OLED
+    return ready_;
+#else
+    return false;
+#endif
+}
+
 void DisplayService::wake(uint32_t now) {
 #if SMARTBOX_OLED
     if (!ready_) { return; }
@@ -40,7 +48,7 @@ void DisplayService::tick(const smartbox::Monitor& monitor, uint32_t now) {
     const auto& s = monitor.sample();
     display_.clearDisplay();
     display_.setCursor(0, 0);
-    display_.println(s.simulated ? "SmartBox v0.1 DEMO" : "SmartBox v0.1 HW");
+    display_.println(s.simulated ? "SmartBox v0.2 DEMO" : "SmartBox v0.2");
     display_.println(smartbox::statusName(monitor.status()));
     display_.print("T:");
     if (smartbox::validTemperature(s.temperatureC)) { display_.print(s.temperatureC.value, 1); }

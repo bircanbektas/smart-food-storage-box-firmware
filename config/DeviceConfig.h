@@ -19,15 +19,12 @@
 #ifndef SMARTBOX_BATTERY_ADC
 #define SMARTBOX_BATTERY_ADC 0
 #endif
-#ifndef SMARTBOX_LIGHT_SLEEP
-#define SMARTBOX_LIGHT_SLEEP 0
-#endif
 
 #if SMARTBOX_MQ135 && !SMARTBOX_MQ_WIRING_CONFIRMED
 #error "Confirm MQ135 AO divider, 5V heater supply and dedicated load switch first"
 #endif
-#if SMARTBOX_LIGHT_SLEEP && (SMARTBOX_WIFI || SMARTBOX_MQ135)
-#error "v0.1 light-sleep profile requires Wi-Fi and MQ135 to be disabled"
+#if SMARTBOX_WIFI && SMARTBOX_MQ135
+#error "Wi-Fi demo profile stays awake; MQ-135 is only supported in the deep-sleep cycle"
 #endif
 
 namespace pins {

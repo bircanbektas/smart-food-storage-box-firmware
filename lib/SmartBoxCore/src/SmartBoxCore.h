@@ -4,7 +4,7 @@
 #include <limits>
 
 namespace smartbox {
-inline constexpr char kFirmwareVersion[] = "0.1.0";
+inline constexpr char kFirmwareVersion[] = "0.2.0-dev";
 inline constexpr uint32_t kHalfTimerRange = 0x80000000UL;
 
 // Unsigned subtraction remains correct across one millis() rollover.
@@ -17,7 +17,8 @@ struct Reading {
     float value = std::numeric_limits<float>::quiet_NaN();
     bool valid = false;
 };
-enum class GasState { Disabled, Warming, RawOnly, Fault };
+// Skipped: the gas sensor is read only on every 2nd wake-up (every 60 min).
+enum class GasState { Disabled, Warming, RawOnly, Fault, Skipped };
 struct Sample {
     uint32_t capturedAtMs = 0;
     uint32_t sequence = 0;

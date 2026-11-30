@@ -17,8 +17,27 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - New deep-sleep settings added: wake every **30 min**, gas reading on every
   **2nd** wake (= 60 min). They are used from step 3.
 
+### Step 3 – deep-sleep cycle (30.11.2026)
+- `main.cpp` rewritten: one measurement cycle per wake-up, then deep sleep:
+  wake → read temperature/humidity/pressure → gas on every 2nd wake →
+  evaluate → OLED ~10 s → JSON line on USB serial → deep sleep.
+- Wake-up counter kept in RTC memory (`RTC_DATA_ATTR`), also used as the
+  message sequence number.
+- MQ-135: heater turned on only inside `SensorService::readGas()` (90 s),
+  then off. New gas state `not_measured_this_cycle` on wake-ups without gas.
+- Simulation profile sleeps 10 s instead of 30 min so the cycle can be watched.
+- Light-sleep profile (`esp32-lowpower`) removed; deep sleep replaces it.
+- The local HTTP API stays only in the `esp32-wifi-demo` profile (awake, simulated
+  data, not battery friendly). MQ-135 is blocked in that profile.
+- Firmware version `0.2.0-dev`.
+- Builds (PlatformIO 6.1.18, espressif32 6.12.0): esp32-sim, esp32-hardware,
+  esp32-wifi-demo all SUCCESS, no warnings in project code.
+  RAM/Flash: sim 23,264 / 302,497 B; hardware 23,696 / 333,569 B (Wi-Fi and the
+  web server are no longer linked in the normal profiles).
+- Known limit until step 4: the time-based alarm rule needs several readings in
+  one wake-up, so in the deep-sleep cycle it does not raise warnings yet.
+
 ### Next steps
-3. Deep-sleep cycle in `main.cpp` (wake → measure → show → send → sleep).
 4. Alarm rule based on consecutive readings instead of seconds; counters kept in
    RTC memory during deep sleep. Remove the unused button class and its tests.
 5. Simulation mode adapted to the deep-sleep cycle.

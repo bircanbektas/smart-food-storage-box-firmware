@@ -97,6 +97,7 @@ const char* gasStateName(GasState s) {
     case GasState::Warming: return "warming";
     case GasState::RawOnly: return "raw_only";
     case GasState::Fault: return "fault";
+    case GasState::Skipped: return "not_measured_this_cycle";
     }
     return "fault";
 }

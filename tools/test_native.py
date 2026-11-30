@@ -59,14 +59,14 @@ def main() -> None:
     compiler = os.environ.get("CXX") or shutil.which("g++") or shutil.which("clang++")
     for flags, message in [
         (["-DSMARTBOX_MQ135=1"], "Confirm MQ135 AO divider"),
-        (["-DSMARTBOX_LIGHT_SLEEP=1", "-DSMARTBOX_WIFI=1"], "requires Wi-Fi and MQ135 to be disabled"),
+        (["-DSMARTBOX_WIFI=1", "-DSMARTBOX_MQ135=1", "-DSMARTBOX_MQ_WIRING_CONFIRMED=1"], "only supported in the deep-sleep cycle"),
     ]:
         guard = subprocess.run([
             compiler, "-std=c++17", "-fsyntax-only", "-x", "c++", "-I", str(ROOT / "config"),
             *flags, "-",
         ], input='#include "DeviceConfig.h"\n', text=True, capture_output=True)
         assert guard.returncode != 0 and message in guard.stderr, guard.stderr
-    print("PASS compile-time guards: unconfirmed MQ135 wiring and incompatible light-sleep profile rejected")
+    print("PASS compile-time guards: unconfirmed MQ135 wiring and MQ135 in the Wi-Fi demo rejected")
 
 
 if __name__ == "__main__":

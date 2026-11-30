@@ -10,6 +10,7 @@ public:
     void begin(uint32_t now);
     void wake(uint32_t now);
     void tick(const smartbox::Monitor& monitor, uint32_t now);
+    bool ready() const; // true if an OLED was found
 private:
 #if SMARTBOX_OLED
     Adafruit_SSD1306 display_{128, 64, &Wire, -1};

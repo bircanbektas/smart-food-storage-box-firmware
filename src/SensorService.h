@@ -11,6 +11,8 @@ class SensorService {
 public:
     void begin(uint32_t now);
     smartbox::Sample read(uint32_t now, uint32_t sequence);
+    // Heats the MQ-135 (~90 s), reads it and turns the heater off again.
+    void readGas(smartbox::Sample& sample);
 private:
 #if !SMARTBOX_SIMULATION
     void tryInitialize(uint32_t now);
@@ -19,6 +21,5 @@ private:
     bool ahtReady_ = false;
     bool bmpReady_ = false;
     uint32_t lastRetryMs_ = 0;
-    smartbox::WarmupGate heaterWarmup_{device::kMqHeatBeforeReadMs};
 #endif
 };
