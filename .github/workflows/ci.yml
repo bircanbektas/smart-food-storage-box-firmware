@@ -1,0 +1,15 @@
+name: SmartBox checks
+on: [push, pull_request]
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    env:
+      PLATFORMIO_SETTING_ENABLE_TELEMETRY: 'No'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/test_native.py
+      - run: pip install platformio==6.1.18
+      - run: pio run -e esp32-sim -e esp32-hardware -e esp32-wifi-demo -e esp32-lowpower

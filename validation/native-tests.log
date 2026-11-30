@@ -1,0 +1,38 @@
+PASS no data stays waiting
+PASS invalid threshold order rejected
+PASS NaN config rejected
+PASS overlapping hysteresis rejected
+PASS unsafe timer interval rejected
+PASS normal data monitors
+PASS exact limits do not trigger
+PASS short spike is filtered
+PASS hot condition qualifies at delay
+PASS cold condition qualifies
+PASS low humidity qualifies
+PASS multiple alarms coexist
+PASS hysteresis prevents early clear
+PASS recovery must persist
+PASS recovery interrupted restarts timer
+PASS invalid temperature faults immediately
+PASS invalid RH range faults immediately
+PASS sensor validity flag is respected
+PASS missing optional sensors do not mask valid environment
+PASS stale timeout boundary
+PASS new sample recovers stale data
+PASS sensor fault retains active alarm
+PASS sensor fault cancels incomplete qualification
+PASS alarm qualification spans millis rollover
+PASS sample age spans millis rollover
+PASS button bounce ignored and held press emits once
+PASS button timer spans rollover
+PASS invalid values serialize as null
+PASS short output buffer fails closed
+PASS unqualified gas is not published as a measurement
+PASS demo is labelled and never claims food safety
+PASS zero delay supported for bench experiments
+PASS warmup requires start and full interval
+PASS warmup completion survives timer rollover
+PASS warmup restart clears qualification
+35/35 tests passed
+PASS end-to-end scenario: 161 valid JSON records and 10 expected states
+PASS compile-time guards: unconfirmed MQ135 wiring and incompatible light-sleep profile rejected

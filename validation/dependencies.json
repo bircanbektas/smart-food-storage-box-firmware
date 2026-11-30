@@ -1,0 +1,37 @@
+[
+  {
+    "repository": "Adafruit_AHTX0",
+    "version": "2.0.5",
+    "archive_sha256": "c025d5809a7af789a7a80aeaffd4d7fef19736877a6632ec59aeafccfff45d65"
+  },
+  {
+    "repository": "Adafruit_BMP280_Library",
+    "version": "2.6.8",
+    "archive_sha256": "23ed60fe2a3ea71a6de4cc4fa4bed10c048c964e2be7ac877f0b5994e9d4de59"
+  },
+  {
+    "repository": "Adafruit_SSD1306",
+    "version": "2.5.15",
+    "archive_sha256": "c89624f1e2b777f222ddf34a93bf81b77bf62ab9ae340180b3c0e00b625eb6ef"
+  },
+  {
+    "repository": "Adafruit-GFX-Library",
+    "version": "1.12.1",
+    "archive_sha256": "cfb055ead31e31e2e5fe4e68ad162d59bc78152ba73f5dfb634bc0c9e787a6af"
+  },
+  {
+    "repository": "Adafruit_BusIO",
+    "version": "1.17.2",
+    "archive_sha256": "8f09191806f3c8d0ea36645435b98586c43ed33bdf28e296cf17dde2308595ff"
+  },
+  {
+    "repository": "Adafruit_Sensor",
+    "version": "1.1.15",
+    "archive_sha256": "95556ec61cd92df3e15c450d8febed64284d0b5416ce3ac0891fab326130b3c7"
+  },
+  {
+    "repository": "Adafruit_SH110x",
+    "version": "2.1.12",
+    "archive_sha256": "b03efaf64bda80790194b5c317bfe098fdd895360c9e10b443c64c8c10afc4f3"
+  }
+]

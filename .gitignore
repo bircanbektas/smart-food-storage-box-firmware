@@ -1,0 +1,8 @@
+.pio/
+.build/
+__pycache__/
+config/secrets.h
+.vscode/
+*.bin
+*.elf
+.validation-platformio.ini
