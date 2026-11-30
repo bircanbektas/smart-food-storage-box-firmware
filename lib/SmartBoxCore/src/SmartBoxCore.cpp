@@ -25,17 +25,22 @@ bool validLimits(const Limits& l) {
            l.humidityLowRh >= 0.0F && l.humidityHighRh <= 100.0F &&
            l.humidityLowRh < l.humidityHighRh && l.humidityHysteresisRh > 0.0F &&
            2.0F * l.humidityHysteresisRh < l.humidityHighRh - l.humidityLowRh &&
-           l.assertAfterMs < kHalfTimerRange && l.recoverAfterMs < kHalfTimerRange &&
+           l.readingsToRaise >= 1U && l.readingsToRaise <= 100U &&
+           l.readingsToClear >= 1U && l.readingsToClear <= 100U &&
            l.staleAfterMs > 0 && l.staleAfterMs < kHalfTimerRange;
 }
 
-void PersistentCondition::update(bool trigger, bool clear, uint32_t now,
-                                 uint32_t assertAfterMs, uint32_t recoverAfterMs) {
-    const bool changeRequested = active_ ? clear : trigger;
-    if (!changeRequested) { pending_ = false; return; }
-    if (!pending_) { pending_ = true; pendingSinceMs_ = now; }
-    const uint32_t wait = active_ ? recoverAfterMs : assertAfterMs;
-    if (due(now, pendingSinceMs_, wait)) { active_ = !active_; pending_ = false; }
+void PersistentCondition::update(bool trigger, bool clear,
+                                 uint32_t readingsToRaise, uint32_t readingsToClear) {
+    // While the warning is off we look for "trigger", while it is on for "clear".
+    const bool changeRequested = active() ? clear : trigger;
+    if (!changeRequested) { memory_.count = 0U; return; } // streak broken -> start again
+    if (memory_.count < 255U) { ++memory_.count; }
+    const uint32_t needed = active() ? readingsToClear : readingsToRaise;
+    if (memory_.count >= needed) {
+        memory_.active = active() ? 0U : 1U; // switch the warning on or off
+        memory_.count = 0U;
+    }
 }
 
 Monitor::Monitor(Limits limits) : limits_(limits), configurationValid_(validLimits(limits)) {
@@ -50,35 +55,46 @@ uint8_t Monitor::alarms() const {
     return bits;
 }
 
-void Monitor::tick(uint32_t now) {
-    if (!configurationValid_) { status_ = Status::ConfigurationFault; return; }
-    if (!hasSample_) { status_ = Status::WaitingForData; return; }
-    if (!validTemperature(sample_.temperatureC) || !validHumidity(sample_.humidityRh) ||
-        elapsed(now, sample_.capturedAtMs) > limits_.staleAfterMs) {
-        // Lost data must never clear an already qualified condition alarm.
+MonitorMemory Monitor::memory() const {
+    MonitorMemory m{};
+    for (unsigned i = 0; i < 4; ++i) { m.conditions[i] = conditions_[i].memory(); }
+    return m;
+}
+
+void Monitor::restore(const MonitorMemory& memory) {
+    for (unsigned i = 0; i < 4; ++i) { conditions_[i].restore(memory.conditions[i]); }
+}
+
+void Monitor::ingest(const Sample& sample) {
+    sample_ = sample;
+    hasSample_ = true;
+    if (!configurationValid_) { return; }
+    if (!validTemperature(sample_.temperatureC) || !validHumidity(sample_.humidityRh)) {
+        // A missing reading breaks every streak, but never clears an active warning.
         for (auto& condition : conditions_) { condition.cancelPending(); }
-        status_ = Status::SensorFault;
         return;
     }
     const float t = sample_.temperatureC.value;
     const float h = sample_.humidityRh.value;
     const auto update = [&](unsigned index, bool trigger, bool clear) {
-        conditions_[index].update(trigger, clear, now, limits_.assertAfterMs, limits_.recoverAfterMs);
+        conditions_[index].update(trigger, clear, limits_.readingsToRaise, limits_.readingsToClear);
     };
+    // Hysteresis: a warning clears only when the value is back by the hysteresis margin.
     update(0, t < limits_.temperatureLowC, t >= limits_.temperatureLowC + limits_.temperatureHysteresisC);
     update(1, t > limits_.temperatureHighC, t <= limits_.temperatureHighC - limits_.temperatureHysteresisC);
     update(2, h < limits_.humidityLowRh, h >= limits_.humidityLowRh + limits_.humidityHysteresisRh);
     update(3, h > limits_.humidityHighRh, h <= limits_.humidityHighRh - limits_.humidityHysteresisRh);
-    status_ = alarms() ? Status::Warning : Status::Monitoring;
 }
 
-bool DebouncedButton::update(bool pressed, uint32_t now) {
-    if (pressed != raw_) { raw_ = pressed; changedAtMs_ = now; }
-    if (stable_ != raw_ && due(now, changedAtMs_, debounceMs_)) {
-        stable_ = raw_;
-        return stable_;
+void Monitor::tick(uint32_t now) {
+    if (!configurationValid_) { status_ = Status::ConfigurationFault; return; }
+    if (!hasSample_) { status_ = Status::WaitingForData; return; }
+    if (!validTemperature(sample_.temperatureC) || !validHumidity(sample_.humidityRh) ||
+        elapsed(now, sample_.capturedAtMs) > limits_.staleAfterMs) {
+        status_ = Status::SensorFault; // active warnings are kept (see alarms())
+        return;
     }
-    return false;
+    status_ = alarms() ? Status::Warning : Status::Monitoring;
 }
 
 const char* statusName(Status s) {
@@ -108,12 +124,18 @@ Sample simulatedSample(uint32_t now, uint32_t sequence) {
     s.temperatureC = {4.0F, true}; s.humidityRh = {65.0F, true};
     s.pressureHpa = {1013.25F, true}; s.batteryV = {3.85F, true};
     s.gasState = GasState::RawOnly; s.gasValid = true; s.gasAdc = 800;
-    const uint32_t phase = now % 160000U;
-    if ((phase >= 15000U && phase < 20000U) || (phase >= 35000U && phase < 70000U)) {
-        s.temperatureC.value = 10.0F;
-    }
-    if (phase >= 90000U && phase < 100000U) { s.temperatureC = {}; }
-    if (phase >= 110000U && phase < 145000U) { s.humidityRh.value = 98.0F; }
+    // The demo scenario advances by READING (one reading per wake-up), not by time.
+    // It repeats every 16 readings (with 2 readings to raise / 2 to clear):
+    //   step 2       one hot reading (10 C)  -> ignored (short spike)
+    //   steps 4-6    hot (10 C)              -> warning at step 5
+    //   steps 7-8    back to 4 C             -> warning clears at step 8
+    //   step 9       temperature missing     -> sensor_fault
+    //   steps 11-13  humidity 98 %           -> warning at step 12
+    //   steps 14-15  humidity 65 %           -> warning clears at step 15
+    const uint32_t step = (sequence - 1U) % 16U;
+    if (step == 2U || (step >= 4U && step <= 6U)) { s.temperatureC.value = 10.0F; }
+    if (step == 9U) { s.temperatureC = {}; }
+    if (step >= 11U && step <= 13U) { s.humidityRh.value = 98.0F; }
     return s;
 }
 } // namespace smartbox

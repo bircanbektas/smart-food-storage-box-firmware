@@ -40,22 +40,26 @@ def main() -> None:
     result = subprocess.run([str(demo_exe)], text=True, capture_output=True, check=True)
     records = [json.loads(line, parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
                for line in result.stdout.splitlines()]
-    assert len(records) == 161
-    at = {r["uptime_ms"]: r for r in records}
+    assert len(records) == 32
+    at = {r["sequence"]: r for r in records}
+    # One reading per wake-up; 2 readings in a row raise / clear a warning.
     expected = {
-        0: "monitoring", 19000: "monitoring", 49000: "monitoring",
-        50000: "condition_warning", 79000: "condition_warning", 80000: "monitoring",
-        90000: "sensor_fault", 100000: "monitoring", 125000: "condition_warning",
-        155000: "monitoring",
+        1: "monitoring", 3: "monitoring",            # step 2: single hot reading ignored
+        5: "monitoring", 6: "condition_warning",     # steps 4-5: 2nd hot reading -> warning
+        8: "condition_warning", 9: "monitoring",     # steps 7-8: 2nd normal reading -> clear
+        10: "sensor_fault", 11: "monitoring",        # step 9: temperature missing
+        12: "monitoring", 13: "condition_warning",   # steps 11-12: humidity 98 %
+        15: "condition_warning", 16: "monitoring",   # steps 14-15: back to 65 %
+        22: "condition_warning", 29: "condition_warning",  # second round repeats
     }
-    for timestamp, status in expected.items():
-        assert at[timestamp]["status"] == status, (timestamp, at[timestamp])
+    for sequence, status in expected.items():
+        assert at[sequence]["status"] == status, (sequence, at[sequence])
     assert all(r["simulated"] is True and r["food_safety_verified"] is False for r in records)
-    assert all(r["temperature_c"] is None for r in records if 90000 <= r["uptime_ms"] < 100000)
-    assert at[50000]["alarm_mask"] == 2
-    assert at[125000]["alarm_mask"] == 8
+    assert at[10]["temperature_c"] is None and at[26]["temperature_c"] is None
+    assert at[6]["alarm_mask"] == 2
+    assert at[13]["alarm_mask"] == 8
     (BUILD / "demo.jsonl").write_text(result.stdout, encoding="utf-8")
-    print("PASS end-to-end scenario: 161 valid JSON records and 10 expected states")
+    print("PASS end-to-end scenario: 32 valid JSON records and 14 expected states")
     compiler = os.environ.get("CXX") or shutil.which("g++") or shutil.which("clang++")
     for flags, message in [
         (["-DSMARTBOX_MQ135=1"], "Confirm MQ135 AO divider"),

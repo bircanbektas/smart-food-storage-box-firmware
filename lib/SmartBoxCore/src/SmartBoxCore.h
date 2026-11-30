@@ -39,9 +39,9 @@ struct Limits {
     float humidityLowRh;
     float humidityHighRh;
     float humidityHysteresisRh;
-    uint32_t assertAfterMs;
-    uint32_t recoverAfterMs;
-    uint32_t staleAfterMs;
+    uint32_t readingsToRaise;  // consecutive out-of-limit readings before a warning
+    uint32_t readingsToClear;  // consecutive normal readings before the warning clears
+    uint32_t staleAfterMs;     // a reading older than this counts as a sensor fault
 };
 bool validLimits(const Limits& limits);
 bool validTemperature(const Reading& reading);
@@ -59,28 +59,44 @@ enum class Status { WaitingForData, Monitoring, Warning, SensorFault, Configurat
 const char* statusName(Status status);
 const char* gasStateName(GasState state);
 
+// What one alarm condition must remember between readings. Plain data, so it can
+// be copied into RTC memory before deep sleep and restored after the wake-up.
+struct ConditionMemory {
+    uint8_t active;  // 1 = warning is on
+    uint8_t count;   // consecutive readings that ask for a change
+};
+struct MonitorMemory {
+    ConditionMemory conditions[4];
+};
+
+// One alarm (for example "temperature too high"). It changes only after
+// N consecutive readings ask for the change, so a short spike is ignored.
 class PersistentCondition {
 public:
-    void update(bool trigger, bool clear, uint32_t now,
-                uint32_t assertAfterMs, uint32_t recoverAfterMs);
-    void cancelPending() { pending_ = false; }
-    bool active() const { return active_; }
+    void update(bool trigger, bool clear, uint32_t readingsToRaise, uint32_t readingsToClear);
+    void cancelPending() { memory_.count = 0; }
+    bool active() const { return memory_.active != 0U; }
+    ConditionMemory memory() const { return memory_; }
+    void restore(ConditionMemory memory) { memory_ = memory; }
 private:
-    bool active_ = false;
-    bool pending_ = false;
-    uint32_t pendingSinceMs_ = 0;
+    ConditionMemory memory_{0U, 0U};
 };
 
 class Monitor {
 public:
     explicit Monitor(Limits limits);
-    void ingest(const Sample& sample) { sample_ = sample; hasSample_ = true; }
+    // Call once for every NEW reading: stores it and updates the alarm counters.
+    void ingest(const Sample& sample);
+    // Updates the status (also detects a reading that became too old).
     void tick(uint32_t now);
     Status status() const { return status_; }
     uint8_t alarms() const;
     bool hasSample() const { return hasSample_; }
     bool configurationValid() const { return configurationValid_; }
     const Sample& sample() const { return sample_; }
+    // Deep sleep support: save the alarm state before sleeping, restore after waking.
+    MonitorMemory memory() const;
+    void restore(const MonitorMemory& memory);
 private:
     Limits limits_;
     bool configurationValid_;
@@ -88,34 +104,6 @@ private:
     Sample sample_;
     Status status_ = Status::WaitingForData;
     PersistentCondition conditions_[4];
-};
-
-class DebouncedButton {
-public:
-    explicit DebouncedButton(uint32_t debounceMs) : debounceMs_(debounceMs) {}
-    // Returns true ONCE on a debounced press. Starts in released state.
-    bool update(bool pressed, uint32_t now);
-private:
-    uint32_t debounceMs_;
-    bool raw_ = false;
-    bool stable_ = false;
-    uint32_t changedAtMs_ = 0;
-};
-
-class WarmupGate {
-public:
-    explicit WarmupGate(uint32_t durationMs) : durationMs_(durationMs) {}
-    void start(uint32_t now) { started_ = true; ready_ = false; startedAtMs_ = now; }
-    bool ready(uint32_t now) {
-        // Latch completion: a later millis rollover must not restart warmup.
-        if (started_ && !ready_ && due(now, startedAtMs_, durationMs_)) { ready_ = true; }
-        return ready_;
-    }
-private:
-    uint32_t durationMs_;
-    uint32_t startedAtMs_ = 0;
-    bool started_ = false;
-    bool ready_ = false;
 };
 
 // Shared by device and host simulator so the demonstration exercises real rules.

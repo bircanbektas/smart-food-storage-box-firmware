@@ -42,6 +42,8 @@ void printTelemetry(uint32_t now) {
 // RTC_DATA_ATTR stores the variable in RTC memory. Normal RAM is erased during
 // deep sleep, RTC memory is kept, so this counter survives between wake-ups.
 RTC_DATA_ATTR uint32_t wakeCount = 0;
+// The alarm counters ("2 readings in a row") must also survive deep sleep.
+RTC_DATA_ATTR smartbox::MonitorMemory savedAlarms;
 
 // Keeps the OLED on for kScreenOnMs, then DisplayService turns it off.
 void showOnScreen() {
@@ -78,8 +80,12 @@ void runOneCycle() {
     }
 
     // 4) Evaluate the reading at the time it was taken (status and alarms).
+    //    restore() brings back the counters of the previous wake-ups,
+    //    memory() saves the updated counters for the next wake-up.
+    monitor.restore(savedAlarms);
     monitor.ingest(sample);
     monitor.tick(sample.capturedAtMs);
+    savedAlarms = monitor.memory();
 
     // 5) Show the values on the OLED for ~10 s.
     showOnScreen();

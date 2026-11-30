@@ -8,8 +8,11 @@ namespace config {
 inline constexpr smartbox::Limits kLimits{
     0.0F, 8.0F, 0.5F,     // temperature low, high, hysteresis [deg C]
     20.0F, 95.0F, 3.0F,   // RH low, high, hysteresis [%RH]
-    15000U, 10000U, 15000U // assertion, recovery, stale-data timeout [ms]
+    2U, 2U,               // readings in a row to RAISE / to CLEAR a warning (team decision: 2)
+    15000U                // stale-data timeout [ms] (used by the Wi-Fi demo loop)
 };
+// With a 30 min cycle, 2 readings in a row = the limit was exceeded for ~30 min.
+// Change the two numbers above to make the warning faster (1) or slower (3 = ~60 min).
 // --- Deep-sleep cycle (team decision, Week 3-4; values from the power budget) ---
 inline constexpr uint32_t kWakeIntervalMinutes = 30U; // wake up, measure, send, sleep
 inline constexpr uint32_t kGasEveryNthWake = 2U;      // MQ-135 every 2nd wake = every 60 min

@@ -1,8 +1,9 @@
-PlatformIO target builds, 2026-11-30, usage telemetry disabled
-Pinned upstream Adafruit release sources (see dependencies.json)
+PlatformIO target builds, 2026-11-30 (v0.2.0-dev, after step 4), usage telemetry disabled
+PlatformIO Core 6.1.18, espressif32 6.12.0, Arduino-ESP32 2.0.17, board esp32dev
 
-esp32-sim: SUCCESS, RAM=43912 bytes, Flash=739597 bytes
-esp32-hardware: SUCCESS, RAM=44360 bytes, Flash=770597 bytes
-esp32-wifi-demo: SUCCESS, RAM=45592 bytes, Flash=785025 bytes
-esp32-lowpower: SUCCESS, RAM=44456 bytes, Flash=776829 bytes
-esp32-adc-check: SUCCESS, RAM=44368 bytes, Flash=775613 bytes
+esp32-sim: SUCCESS, RAM=23240 bytes, Flash=302701 bytes
+esp32-hardware: SUCCESS, RAM=23672 bytes, Flash=333837 bytes
+esp32-wifi-demo: SUCCESS, RAM=45560 bytes, Flash=785005 bytes
+
+No compiler warnings in project code (src/, lib/SmartBoxCore/, config/).
+Not tested on a real board yet.

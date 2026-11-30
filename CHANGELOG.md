@@ -37,8 +37,28 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - Known limit until step 4: the time-based alarm rule needs several readings in
   one wake-up, so in the deep-sleep cycle it does not raise warnings yet.
 
+### Step 4 – warnings after N readings in a row + simulation scenario (30.11.2026)
+- Warning rule changed from "limit exceeded for 15 s" to **"2 readings in a row"**
+  (team decision). Clearing also needs **2 normal readings in a row**; the
+  hysteresis margin (0.5 °C, 3 %RH) is kept. Both numbers are in
+  `config/AppConfig.h` (`readingsToRaise`, `readingsToClear`) and can be changed.
+- `Monitor::ingest()` now evaluates each NEW reading once; `tick()` only updates
+  the status (also stale data in the Wi-Fi demo loop).
+- Alarm counters are saved in RTC memory before deep sleep
+  (`Monitor::memory()` / `restore()`, `RTC_DATA_ATTR savedAlarms` in `main.cpp`).
+- A missing reading breaks a streak but never clears an active warning.
+- Simulation scenario now advances by reading (16-step cycle): single spike
+  ignored, warning on the 2nd hot reading, sensor fault, humidity warning.
+- Unused button (`DebouncedButton`) and warm-up (`WarmupGate`) classes removed
+  with their tests.
+- Tests rewritten for the new rule: **37/37 unit tests pass**, end-to-end scenario
+  (32 readings, 14 checked states) and compile-time guards pass
+  (`validation/native-tests.log`; compiler: zig c++ via the `ziglang` Python
+  package). A deliberate bug in the counting rule made 13 tests fail, so the
+  tests do detect errors. Sanitizer tests of v0.1 were not repeated.
+- ESP32 builds: esp32-sim, esp32-hardware, esp32-wifi-demo all SUCCESS, no
+  warnings (`validation/esp32-build-summary.txt`).
+
 ### Next steps
-4. Alarm rule based on consecutive readings instead of seconds; counters kept in
-   RTC memory during deep sleep. Remove the unused button class and its tests.
-5. Simulation mode adapted to the deep-sleep cycle.
+5. Update README and docs to v0.2 (deep sleep, no button, new scenario).
 6. MQTT publishing (when the backend team's broker is ready).
