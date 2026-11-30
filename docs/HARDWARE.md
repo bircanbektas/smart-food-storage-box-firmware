@@ -1,7 +1,8 @@
-# Taslak bağlantı planı
+# Taslak bağlantı planı (v0.2)
 
 Hedef kart, BOM'daki klasik ESP32-WROOM-32 geliştirme kartıdır (`esp32dev`).
-Kesin kart modeli/fotoğrafı ve modül şemaları gelmediğinden bu pin planı öneridir.
+Pinler Hafta 4 raporundaki ön pin atamasıyla aynıdır. Kesin kart modeli ve Sefa
+Bahçeci'nin devre şeması gelmediğinden bu plan öneridir.
 USB-UART çipi, 30/38 pin dizilimi ve kart üzerindeki güç regülatörü doğrulanmalıdır.
 
 ## Pinler
@@ -10,10 +11,9 @@ USB-UART çipi, 30/38 pin dizilimi ve kart üzerindeki güç regülatörü doğr
 |---|---:|---|
 | I2C SDA | 21 | AHT20, BMP280 ve OLED ortak veri hattı |
 | I2C SCL | 22 | Ortak saat; 100 kHz |
-| Buton | 33 | Normalde açık butonla GND; dahili pull-up |
 | MQ135 AO | 34 | ADC1, yalnız giriş; aşağıdaki bölücü üzerinden |
 | Batarya ölçümü | 35 | ADC1, yalnız giriş; 220k/100k bölücü üzerinden |
-| MQ135 güç etkinleştirme | 27 | 3,3 V mantıkla sürülen harici güç anahtarının EN girişi |
+| MQ135 ısıtıcı anahtarı | 25 | 3,3 V mantıkla sürülen harici anahtarın girişi; harici pull-down şart |
 | GND | GND | Beslemeler/modüller ortak referans |
 
 | I2C parçası | Yazılım adresi |
@@ -32,7 +32,8 @@ MQ135 ısıtıcısı GPIO'dan beslenmez. Ayrı, yeterli akım sağlayan 5 V besl
 ESP32 mantık seviyesine uygun harici yük anahtarı kullanılır. Bu anahtar ESP32'nin
 kendi beslemesini değil yalnız MQ135 kolunu kontrol eder. EN hattına harici
 pull-down gerekir: açılış ve reset sırasındaki pin seviyesini yazılım garanti edemez.
-Bu pin planı aktif-HIGH EN varsayar; gerçek modül bununla uyuşmalıdır.
+Bu pin planı aktif-HIGH EN varsayar; gerçek modül bununla uyuşmalıdır. Derin uykuda
+ESP32 pinleri boşta kalabilir; ısıtıcının uykuda kapalı kalmasını bu pull-down sağlar.
 
 5 V ile çalışan MQ135 modülünün AO çıkışı ESP32 ADC'sine doğrudan bağlanmaz:
 
@@ -45,11 +46,11 @@ gerçek azami AO gerilimi ölçülmeli; gerekirse uygun RC/buffer tasarlanmalıd
 ADC1 seçimi Wi-Fi ile ADC2 kaynak paylaşımını önler. Doymuş ADC gaz hata durumu
 üretir; kopuk analog kabloyu güvenilir biçimde tespit eden ek devre bu taslakta yoktur.
 
-MQ135 aktif edilirse ilk örnek yeterliliği için yazılım her açılışta ihtiyatlı
-48 saat ısınma uygular. Üretici başlangıç ön ısıtmasını 48 saatin üzerinde tanımlar;
-bu süre ve güç çevrimi sonrası kararlılık gerçek modülde doğrulanmalıdır. Isıtma
-kesildiği halde ESP32 resetlenmiyorsa bu taslak kesintiyi algılayamaz; böyle bir
-besleme mimarisinde geri bildirim ve yeterlilik sıfırlama eklenmelidir.
+MQ135 aktif edilirse yazılım ısıtıcıyı yalnız gaz ölçümünde açar: her 2. uyanışta
+(60 dk'da bir) 90 s ısıtma, ardından ölçüm ve ısıtıcıyı kapatma (güç bütçesi).
+Yeni bir sensör kullanılmadan önce üreticinin tanımladığı ilk ön ısıtma (Winsen
+kılavuzu: 48 saatten uzun) masada, bu yazılımdan bağımsız yapılmalıdır. 90 s'nin kararlı ölçüm için
+yeterli olup olmadığı test aşamasında doğrulanacaktır.
 
 Ham sayımın ppm'e dönüşümü veya belirli bir gıdanın bozulmasına eşlenmesi yoktur.
 MQ135'te yalnız farklı gazlara duyarlı bir ham sinyal ölçülür. Kalibrasyon ve gıda
@@ -79,11 +80,12 @@ Görseller boyutsal doğrulama veya kablolama şeması yerine geçmez. Sensörle
 bölmesi havasını örneklemesi, MQ135/ESP32 ısısının AHT20'yi saptırmaması,
 yoğuşmanın elektronik bölmeye yürümemesi ve bataryanın ayrı tutulması doğrulanır.
 PTFE membran sıvı girişini sınırlandırırken örnek hava yolunu kapatmamalıdır.
-Cam kabın malzemesi, kapak contası ve gıdaya temas uygunluğu yazılımdan bağımsızdır.
+Seçilen tasarımda kap gıdaya uygun PP'dir (BOM'daki "cam kap" satırı düzeltilecek);
+kapak contası ve gıdaya temas uygunluğu yazılımdan bağımsızdır.
 
 ## BOM'daki açık noktalar
 
-Buton, BOM özetinde geçiyor fakat ayrı satırı yok; GPIO33 planı için eklenmeli.
-Şarj/boost, koruma, yük anahtarı ve ekranın kesin modülü belirlenmeli. LED ve buzzer
-isteğe bağlı olduğundan v0.1'de sürülmüyor. Vakum pompası kontrolü kapsamda yok.
-BMP280 basıncı kaydedilir, fakat vakum seviyesi veya raf ömrü kontrolüne dönüştürülmez.
+Buton Hafta 4'te kaldırıldı; BOM'a eklenmesi gerekmez. Şarj/boost, koruma, ısıtıcı
+anahtarı ve ekranın kesin modülü belirlenmeli. LED ve buzzer isteğe bağlı olduğundan
+v0.2'de sürülmüyor. Vakum pompası kapsamdan çıkarıldı. BMP280 basıncı kaydedilir,
+fakat uyarı kararına dahil edilmez.

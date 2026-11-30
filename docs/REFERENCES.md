@@ -7,6 +7,10 @@ korunur ve kullanım/dağıtımda dikkate alınmalıdır.
 
 ## Kullanıcı girdileri
 
+- v0.2 için: Takım 27'nin Hafta 3 ve Hafta 4 ilerleme raporları (derin uyku döngüsü,
+  ESP32-WROOM-32, buton yok, ısıtıcı GPIO25, MQTT kararı) ve `Cost Analysis` güç bütçesi
+  (30 dk ölçüm, 60 dk gaz, 90 s ısıtma).
+
 - `Smart Box BOM.xlsx`: ESP32-WROOM-32 geliştirme kartı, AHT20+BMP280,
   SSD1306, MQ135, 2×3000 mAh 18650 ve güç yönetimi varsayımları.
 - Proje tanıtım posteri: sıcaklık/nem izleme, kullanıcı uyarısı, yaklaşık bir hafta

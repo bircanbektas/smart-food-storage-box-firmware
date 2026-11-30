@@ -44,7 +44,7 @@ inline constexpr uint8_t kBmpAlternateAddress = 0x77;
 inline constexpr uint32_t kI2cClockHz = 100000U;
 inline constexpr uint16_t kI2cTimeoutMs = 50U;
 // Heater time before each gas reading (power budget: 90 s every 60 min).
-// A new MQ-135 needs a one-time 24-48 h burn-in BEFORE use (done on the bench,
+// A new MQ-135 needs a one-time burn-in (> 48 h, Winsen manual) BEFORE use (done on the bench,
 // not in this firmware). Whether 90 s is enough for a stable reading must be
 // checked in the testing phase.
 inline constexpr uint32_t kMqHeatBeforeReadMs = 90UL * 1000UL;

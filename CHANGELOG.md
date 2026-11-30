@@ -11,8 +11,8 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
   setting and the button handling in `main.cpp` were deleted.
 - MQ-135 heater switch moved from GPIO27 to **GPIO25** (Week 4 pin assignment).
 - MQ-135 heating: the 48 h warm-up on every boot was replaced by **90 s of heating
-  before each gas reading** (power budget). The one-time 24–48 h burn-in of a new
-  sensor is done on the bench before use.
+  before each gas reading** (power budget). The one-time burn-in of a new sensor
+  (> 48 h, Winsen manual) is done on the bench before use.
 - OLED on-time changed from 15 s to **10 s** after each measurement.
 - New deep-sleep settings added: wake every **30 min**, gas reading on every
   **2nd** wake (= 60 min). They are used from step 3.
@@ -59,6 +59,20 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - ESP32 builds: esp32-sim, esp32-hardware, esp32-wifi-demo all SUCCESS, no
   warnings (`validation/esp32-build-summary.txt`).
 
+### Step 5 – documentation (30.11.2026)
+- `README.md` rewritten for v0.2: deep-sleep cycle, profiles, expected serial
+  output, settings table (incl. "2 readings in a row"), 16-step demo scenario,
+  how to run the PC tests on Windows (zig), limits of this version.
+- `docs/ARCHITECTURE.md`: deep-sleep flow, RTC variables, counting rule, updated
+  requirement table (R05 = alarm state survives deep sleep).
+- `docs/HARDWARE.md`: no button, heater switch GPIO25 with external pull-down,
+  heating 90 s per gas reading, container food-grade PP.
+- `docs/API.md`: `not_measured_this_cycle` gas state, `sequence` = wake counter,
+  example taken from the real PC scenario output.
+- `docs/VALIDATION.md`: v0.2 results and the physical test plan.
+- `docs/REFERENCES.md`: Week 3–4 reports and power budget added as inputs.
+- MQ-135 burn-in wording corrected to the manufacturer's "> 48 h".
+- `MANIFEST.sha256` regenerated for the v0.2 files.
+
 ### Next steps
-5. Update README and docs to v0.2 (deep sleep, no button, new scenario).
 6. MQTT publishing (when the backend team's broker is ready).

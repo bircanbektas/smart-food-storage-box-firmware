@@ -1,16 +1,17 @@
 # Telemetri sözleşmesi v1.0
 
-USB seri çıktısı bir JSON nesnesi/satır biçimindedir. `#` ile başlayan açılış ve
-teşhis satırları JSON değildir; okuyucu bunları atlamalıdır. Yerel HTTP
-`GET /api/v1/status` aynı nesneyi döndürür; gizli Wi-Fi bilgileri yayınlanmaz.
+Derin uyku döngüsünde her uyanışta USB seri porta bir JSON satırı yazılır (MQTT
+eklendiğinde aynı nesne broker'a gönderilecektir). `#` ile başlayan açılış ve
+teşhis satırları JSON değildir; okuyucu bunları atlamalıdır. Wi-Fi demo profilinde
+yerel HTTP `GET /api/v1/status` aynı nesneyi döndürür; gizli Wi-Fi bilgileri yayınlanmaz.
 
 ```json
 {
   "schema_version": "1.0",
-  "firmware_version": "0.1.0",
+  "firmware_version": "0.2.0-dev",
   "simulated": true,
-  "uptime_ms": 50000,
-  "sequence": 51,
+  "uptime_ms": 6000,
+  "sequence": 6,
   "status": "condition_warning",
   "alarm_mask": 2,
   "sample_age_ms": 0,
@@ -24,10 +25,10 @@ teşhis satırları JSON değildir; okuyucu bunları atlamalıdır. Yerel HTTP
 }
 ```
 
-Örnek bilgisayar demosunun 50. saniyesindendir. ESP32 profili farklı örnekleme
-aralığı nedeniyle farklı sequence üretir. `uptime_ms` açılışta sıfırlanır, yaklaşık
-49,7 günde taşar; Unix/UTC zaman damgası değildir. Sunucuya kalıcı veri kaydı
-eklendiğinde açılış kimliği ve duvar saati ayrıca tasarlanmalıdır.
+Örnek, bilgisayar senaryosunun 6. ölçümüdür (ikinci sıcak ölçüm → uyarı). Derin uyku döngüsünde
+`sequence` uyanma sayacıdır (RTC belleğinde tutulur; güç kesilince 1'den başlar).
+`uptime_ms` her uyanışta sıfırdan başlar ve yalnız o uyanış içindeki süreyi gösterir;
+Unix/UTC zaman damgası değildir. Zaman damgası backend tarafında eklenmelidir.
 
 Geçersiz/kapalı alanlar `null` olur. Eski ama fiziksel aralıkta olan son örnek
 sayısal olarak kalabilir; istemci her zaman `status` ve `sample_age_ms` alanlarını
@@ -42,10 +43,12 @@ Alarm maskesi bitleri:
 | 4 | Düşük nem |
 | 8 | Yüksek nem |
 
-Birden fazla bit aynı anda set olabilir. `sensor_fault` durumunda geçmişten
-yeterlilik kazanmış bitler kalabilir; bu, yeni geçerli ölçüm alındığı anlamına gelmez.
+Birden fazla bit aynı anda set olabilir. `sensor_fault` durumunda önceden açılmış
+uyarı bitleri kalabilir; bu, yeni geçerli ölçüm alındığı anlamına gelmez.
 
-Gaz durumları `disabled`, `warming`, `raw_only`, `fault` şeklindedir. Yalnız
+Gaz durumları `disabled`, `warming`, `raw_only`, `fault` ve `not_measured_this_cycle`
+şeklindedir. Gaz her 2. uyanışta (60 dk'da bir) ölçülür; arada kalan mesajlarda durum
+`not_measured_this_cycle` olur ve `raw_adc` `null` gönderilir. Yalnız
 `raw_only` ve geçerli ADC durumunda `raw_adc` sayısaldır. Birimi ppm değildir.
 Pil gerilimi opsiyoneldir, yüzde doluluk ve kalan çalışma süresi değildir.
 

@@ -1,76 +1,59 @@
-# Doğrulama kaydı — v0.1.0
+# Doğrulama kaydı — v0.2.0-dev
 
-**Tarih:** 30.11.2026. Bu kayıt yazılım ve derleme kontrollerini kapsar; fiziksel
-ESP32, sensör, pil, OLED veya Wi-Fi erişim testi yapılmış gibi değerlendirilmemelidir.
+**Tarih:** 30.11.2026. Bu kayıt yalnız yazılım ve derleme kontrollerini kapsar.
+Fiziksel ESP32, sensör, pil, OLED, derin uyku akımı veya Wi-Fi testi **yapılmadı**.
 
 ## Çalıştırılan kontroller
 
 | Kontrol | Sonuç | Kanıt |
 |---|---|---|
-| Gerçek çekirdek C++ kodunun birim testleri | 35/35 başarılı | `validation/native-tests.log` |
-| Örnek veri akışının uçtan uca kontrolü | 161 JSON nesnesi; 10 beklenen zaman/durum başarılı | Aynı log ve `examples/demo_trace.jsonl` |
-| MQ135 kablolama onayı derleme koruması | Onaysız etkinleştirme reddedildi | Aynı log |
-| Uyumsuz light-sleep profili koruması | Wi-Fi + light-sleep birleşimi reddedildi | Aynı log |
-| AddressSanitizer + UndefinedBehaviorSanitizer | 35 test başarılı; bildirilen ihlal yok | `validation/sanitizer-tests.log` |
-| ESP32 profil derlemeleri | 5/5 başarılı | `validation/esp32-build-summary.txt` |
+| Çekirdek C++ kodunun birim testleri | 37/37 başarılı | `validation/native-tests.log` |
+| Örnek veri senaryosu (uçtan uca) | 32 JSON satırı geçerli; 14 beklenen ölçüm/durum doğru | Aynı log |
+| Derleme korumaları | Onaysız MQ-135 ve Wi-Fi demo + MQ-135 birleşimi reddedildi | Aynı log |
+| Testlerin hata yakalaması | Sayma kuralı bilerek bozulduğunda 13 test başarısız oldu | Elle yapılan kontrol (kayıt dışı kopya) |
+| ESP32 profil derlemeleri | 3/3 başarılı, proje kodunda derleyici uyarısı yok | `validation/esp32-build-summary.txt` |
 
-Native kontroller `g++ -std=c++17 -Wall -Wextra -Werror -pedantic` ile çalıştırıldı.
-Sanitizer turunda ortamın ptrace kısıtı nedeniyle LeakSanitizer çalıştırılamadı;
-yalnız leak tespiti `ASAN_OPTIONS=detect_leaks=0` ile kapatılarak ASan/UBSan
-kontrolü tamamlandı. Sızıntı testi yapılmış olduğu iddia edilmez.
+Birim testleri `-std=c++17 -Wall -Wextra -Werror -pedantic` ile, `ziglang` Python
+paketindeki `zig c++` derleyicisiyle çalıştırıldı. v0.1'deki AddressSanitizer /
+UndefinedBehaviorSanitizer turu v0.2'de **tekrarlanmadı**; `validation/sanitizer-tests.log`
+v0.1'e aittir.
 
-Kapsam; eşik sınırları, kısa sıçrama, kalıcı aşım, histerezis, kesintiye uğrayan
-toparlanma, birden fazla alarm, sensör/veri kaybı, alarmın arızada korunması,
-millis taşması, buton sıçraması, ısınmanın kilitlenmesi, geçersiz sayıların JSON
-`null` olarak sunulması ve kısa tamponda kısmi JSON'un yayınlanmamasıdır.
+Test kapsamı: ayar doğrulama (ölçüm sayısı 0 olamaz), tek seferlik aşımın yok
+sayılması, 2. ölçümde uyarı, 2 normal ölçümde kalkma, histerezis, kesilen toparlanma,
+1 ve 3 ölçüm ayarları, birden fazla uyarı, sensör hatasında açık uyarının korunması,
+hatanın sayacı sıfırlaması, eski veri (Wi-Fi demo), sayaç taşması, derin uyku için
+kaydet/geri yükle, sıfırlanmış RTC belleği, JSON'da `null` değerler, kısa tampon,
+"bu turda ölçülmedi" gaz durumu ve örnek verinin işaretlenmesi.
 
 ## ESP32 derleme çıktıları
 
-Hedef kart: `esp32dev`. PlatformIO Core 6.1.18; espressif32 6.12.0;
-Arduino-ESP32 2.0.17. Bellek değerleri derleyici/linker raporudur; çalışma anındaki
-en yüksek yığın/heap kullanımı veya fiziksel ölçüm değildir.
+PlatformIO Core 6.1.18, espressif32 6.12.0, Arduino-ESP32 2.0.17, kart `esp32dev`.
+Bellek değerleri derleyici raporudur, çalışma anı ölçümü değildir.
 
 | Profil | Sonuç | Statik RAM (bayt) | Flash (bayt) |
 |---|---|---:|---:|
-| esp32-sim | Başarılı | 43.912 | 739.597 |
-| esp32-hardware | Başarılı | 44.360 | 770.597 |
-| esp32-wifi-demo | Başarılı | 45.592 | 785.025 |
-| esp32-lowpower | Başarılı | 44.456 | 776.829 |
-| MQ135 + batarya ADC özel derleme kontrolü | Başarılı | 44.368 | 775.613 |
+| esp32-sim | Başarılı | 23.240 | 302.701 |
+| esp32-hardware | Başarılı | 23.672 | 333.837 |
+| esp32-wifi-demo | Başarılı | 45.560 | 785.005 |
 
-MQ135/ADC kontrolünde yalnız derleme kapsamı genişletildi; karta yükleme ve ısıtıcı
-açma işlemi yapılmadı. Bu özel kontrol profili teslimde varsayılan profil değildir.
-
-Kütüphaneler `platformio.ini` içindeki sürümlerin aynı etiketli resmi Adafruit
-depolarından edinilip sürüm bilgileri kontrol edilerek derlendi. Paket kayıt
-servisinin yavaş indirmesini aşmak için doğrulama sırasında bu yerel kopyalar
-`lib_extra_dirs` ile kullanıldı; uygulama kodu/profil bayrakları değiştirilmedi.
-Etiket arşivlerinin SHA-256 değerleri `validation/dependencies.json` içindedir.
-Teslim edilen ana yapılandırma normal PlatformIO paket bağımlılıklarını kullanır.
-Normal paket yöneticisinin tüm profillerde sıfırdan indirme akışı ayrıca
-tamamlanmış olarak raporlanmaz.
-
-Derleme aracının ayrı kullanım telemetrisi gönderimi otomatik incelemede
-engellendi. `enable_telemetry=No` ayarıyla veri paylaşımı kapatıldı ve yalnız
-derleme işlemi tamamlandı. Bu durum uygulamanın yerel ölçüm telemetrisi ile ilgili
-değildir. Teslimdeki CI ayarında da araç kullanım telemetrisi kapalıdır.
+Normal profillerde Wi-Fi ve web sunucusu artık koda dahil edilmediği için bellek
+kullanımı v0.1'in yaklaşık yarısıdır. MQTT eklendiğinde Wi-Fi yeniden dahil olacaktır.
 
 ## Fiziksel doğrulama planı
 
 | Deney | Beklenen davranış / ölçüm |
 |---|---|
-| Yalnız ESP32, deneme profili | 160 saniyelik senaryo ve `simulated:true` görülmeli |
-| AHT20 bağlantısı çıkarma | Sonraki başarısız okumada `sensor_fault`; sahte 0 °C üretilmemeli |
-| AHT20 yeniden bağlama | Yeniden deneme ve sonraki ölçüm döngüsünde geçerli veri geri gelmeli |
-| BMP280 bağlantısı çıkarma | Basınç null; AHT20 sağlamsa koşul izleme devam etmeli |
-| Referans cihazla sıcaklık/nem | Sapma ve tepki süresi kaydedilmeli; eşikler ayrı değerlendirilir |
-| OLED ve buton | Butonla açılma; süre sonunda kapanma; I2C adresi teyidi |
-| Yerel Wi-Fi API | Aynı ağdan GET, bağlantı kaybı/yeniden bağlanma ve arıza durumları |
-| Batarya ADC | Bölücü gerilimleri ve telemetri multimetreyle karşılaştırılmalı |
-| MQ135 | GPIO reset seviyesi, güç kolu, AO bölücüsü, ısınma ve sinyal kararlılığı |
-| Güç tüketimi | USB-UART/regülatör/boost dahil uyanık, ekran kapalı ve light-sleep akımları |
-| Yoğuşma ve muhafaza | Sensör hava yolu, sızdırmazlık ve ısı kaynaklarının etkisi |
+| Yalnız ESP32, `esp32-sim` | 10 s'de bir uyanış; `Wake-up #` artmalı (RTC belleği); 16 ölçümlük senaryo README'deki tabloya uymalı |
+| AHT20 + BMP280 bağlantısı | I2C adresleri 0x38 ve 0x76/0x77; oda koşullarında makul değerler |
+| AHT20 bağlantısını çıkarma | Sonraki uyanışta `sensor_fault`; sahte 0 °C olmamalı |
+| BMP280 bağlantısını çıkarma | Basınç `null`; sıcaklık/nem izleme devam etmeli |
+| OLED | Her ölçümden sonra ~10 s açık, sonra kapalı; adres 0x3C |
+| Uyarı kuralı (gerçek sensör) | Sensörü ısıtınca 2. ölçümde uyarı, soğuyunca 2. normal ölçümde kalkma |
+| Derin uyku akımı | Kart + regülatör + USB çipi + modüller dahil uykudaki ve uyanık akım; pil ömrü hesabı |
+| MQ-135 | Isıtıcı pini açılışta/uykuda LOW (pull-down), 90 s ısıtma, bölücü gerilimi, sinyal kararlılığı |
+| Batarya ADC | Bölücü gerilimi multimetreyle karşılaştırılmalı |
+| Referans cihazla sıcaklık/nem | Sapma kaydedilmeli (hedef ±0,5 °C, ±%3 RH) |
+| Yoğuşma ve muhafaza | Sensör hava yolu, sızdırmazlık, ısıtıcının AHT20'ye etkisi |
 
-Bir haftalık pil ömrü, bildirilen sensör doğrulukları, bozulma tespit yüzdesi ve
-gıda tazeliği artış oranı bu kontrollerle kanıtlanmış değildir. Sonraki revizyon,
-kesin kart/modül modelleri ve masaüstü test sonuçları üzerine yapılmalıdır.
+Bir haftalık pil ömrü, sensör doğrulukları ve bozulma tespit oranı bu kontrollerle
+kanıtlanmış değildir.

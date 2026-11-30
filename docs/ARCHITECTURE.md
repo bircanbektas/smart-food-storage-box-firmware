@@ -1,75 +1,94 @@
-# Yazılım mimarisi ve davranış sözleşmesi
+# Yazılım mimarisi ve davranış sözleşmesi (v0.2)
 
 ## Katmanlar
 
-`main.cpp` uygulama döngüsünü birleştirir. Donanım servisleri Arduino/ESP32
-kütüphanelerine bağımlıdır. `SmartBoxCore` yalnız standart C++17 kullanır;
-aynı dosyalar gerçek firmware ve bilgisayar testlerinde derlenir.
+`main.cpp` derin uyku döngüsünü yönetir. Donanım servisleri (`SensorService`,
+`DisplayService`, `NetworkService`) Arduino/ESP32 kütüphanelerine bağlıdır.
+`SmartBoxCore` yalnız standart C++17 kullanır; aynı dosyalar hem firmware'de hem
+bilgisayar testlerinde derlenir.
+
+## Derin uyku döngüsü (`esp32-sim`, `esp32-hardware`)
 
 ```mermaid
 flowchart TD
-    A["AHT20, BMP280, MQ135 / örnek veriler"] --> B["SensorService"]
-    B --> C["Monitor: geçerlilik, süre ve histerezis"]
-    C --> D["OLED"]
-    C --> E["JSON telemetri"]
-    E --> F["USB seri port / yerel HTTP API"]
+    A["Uyan (timer: 30 dk; sim: 10 s)"] --> B["wakeCount++ (RTC belleği)"]
+    B --> C["AHT20 + BMP280 oku"]
+    C --> D{"Gaz sırası mı?\n(her 2. uyanış)"}
+    D -- Evet --> E["Isıtıcı AÇ → 90 s bekle → MQ-135 oku → Isıtıcı KAPAT"]
+    D -- Hayır --> F["gas = not_measured_this_cycle"]
+    E --> G["Uyarı sayaçlarını RTC'den geri yükle → değerlendir → RTC'ye kaydet"]
+    F --> G
+    G --> H["OLED ~10 s"]
+    H --> I["JSON gönder (şimdilik USB seri; sonra MQTT)"]
+    I --> J["Isıtıcı pini LOW → derin uyku"]
+    J --> A
 ```
 
-## Zamanlama
+Derin uykuda normal RAM silinir ve kart uyanınca `setup()` baştan çalışır; `loop()`
+bu profillerde hiç çalışmaz. Uykudan uykuya taşınması gereken iki bilgi RTC
+belleğindedir (`RTC_DATA_ATTR`):
 
-Ana döngü 5 saniyede bir örnek alır; alarm durumu her döngüde güncellenir.
-Zamanlar işaretsiz 32 bit milisaniye olarak tutulur. Süre kontrolü unsigned fark
-ile yapılır; tüm süreler yarım sayaç aralığından kısa seçilir. Isınma yeterliliği
-tamamlandığında kilitlenir; sonraki sayaç taşması bu yeterliliği geri almaz.
+| Değişken | İçerik |
+|---|---|
+| `wakeCount` | Kaçıncı uyanış (gaz sırası ve JSON `sequence` alanı için) |
+| `savedAlarms` (`MonitorMemory`) | Her uyarı için "açık mı" ve "art arda kaç ölçüm" sayacı |
 
-Wi-Fi bağlantısı için sonsuz bekleme veya uzun `delay()` kullanılmaz. I2C ve
-Arduino WebServer çağrıları kendi kısa bloklamalarını içerebilir; bu sürüm bir
-hard-real-time veya RTOS görev zamanlaması iddiası taşımaz. Uzun veri toplama
-durumunda `capturedAtMs` ölçümün başlama zamanıdır, tamamlanma zamanı değildir.
+Güç kesilirse RTC belleği de sıfırlanır; sayaçlar sıfırdan başlar (uyarı yok).
 
-OLED kapatma ve light-sleep uygulandı. Light-sleep RAM ve alarm süre durumunu
-korur. Wi-Fi/MQ135 kapalıyken 50 ms timer uyanması kullanılır. Bu kısa uyku
-aralığı bir ilk entegrasyondur; akım ölçümüyle optimizasyon bekler. Deep-sleep
-reset benzeri açılış yaptığı için alarm geçmişini kalıcılaştırmadan eklenmedi.
+## Uyarı kuralı: art arda N ölçüm
+
+Her uyarı (`TemperatureLow`, `TemperatureHigh`, `HumidityLow`, `HumidityHigh`) bir
+sayaç tutar. `Monitor::ingest()` her **yeni** ölçümde bir kez çağrılır:
+
+- Uyarı kapalıyken değer sınırı aşarsa sayaç 1 artar; sınır içine dönerse sayaç sıfırlanır.
+- Sayaç `readingsToRaise` değerine (varsayılan 2) ulaşınca uyarı açılır.
+- Uyarı açıkken değer histerezis payı kadar geri dönerse sayaç artar; `readingsToClear`
+  (varsayılan 2) değerine ulaşınca uyarı kapanır.
+- Sıcaklık/nem okunamazsa tüm sayaçlar sıfırlanır, **açık uyarılar korunur**.
+
+`Monitor::tick()` yalnız durumu günceller; aynı ölçüm için tekrar tekrar çağrılması
+sayaçları artırmaz. Derin uyku döngüsünde ölçüm, alındığı ana göre değerlendirilir
+(`tick(sample.capturedAtMs)`), böylece 90 s'lik gaz ısıtması veriyi "eski" yapmaz.
 
 ## Durumlar
 
 | Durum | Koşul |
 |---|---|
-| `waiting_for_data` | Henüz örnek gelmedi |
-| `configuration_fault` | Eşik veya süre yapılandırması geçersiz |
-| `sensor_fault` | Sıcaklık/nem geçersiz ya da örnek zaman aşımına uğradı |
-| `condition_warning` | En az bir koşul alarmı yeterlilik süresini tamamladı |
-| `monitoring` | Geçerli, güncel veri var; yeterlilik kazanmış koşul alarmı yok |
+| `waiting_for_data` | Henüz ölçüm yok |
+| `configuration_fault` | Sınır, histerezis veya ölçüm sayısı ayarı geçersiz |
+| `sensor_fault` | Sıcaklık/nem geçersiz ya da (Wi-Fi demo) ölçüm zaman aşımında |
+| `condition_warning` | En az bir uyarı açık |
+| `monitoring` | Geçerli ölçüm var, açık uyarı yok |
 
-Sensör arızasında mevcut alarm bitleri korunur, sürmekte olan yeterlilik veya
-toparlanma zamanlayıcısı sıfırlanır. Veri geri geldiğinde alarm normal toparlanma
-kuralına tabidir. Böylece bir sensörün kopması aktif bir sıcaklık alarmını silmez.
+Basınç, MQ-135 ve batarya yardımcı alanlardır; bunların kaybı ana durumu arızaya
+taşımaz. MQ-135 için uyarı üretilmez: kalibrasyon ve gıda verisi yoktur.
 
-Basınç, MQ135 ve batarya yardımcı alanlardır; bunların kaybı ana sıcaklık/nem
-izleme durumunu tek başına arızaya taşımaz. Gaz durumunu ayrıca izlemek gerekir.
-MQ135 için alarm üretmeme kararı, kalibrasyon/veri seti eksikliğinden kaynaklanır.
+## Wi-Fi demo profili (`esp32-wifi-demo`)
+
+v0.1'in sürekli döngüsü yalnız bu profilde kalmıştır: 5 s'de bir örnek veri,
+yerel HTTP API (`NetworkService`). Kart uyumaz; pil ömrü hedefiyle uyumlu değildir,
+yalnız gösterim içindir. MQ-135 bu profilde derleme aşamasında engellenir.
 
 ## Testlerle izlenen gereksinimler
 
-| Kimlik | Gereksinim | Uygulama / kontrol |
+| Kimlik | Gereksinim | Kontrol |
 |---|---|---|
-| R01 | Geçersiz veri gerçek ölçüm gibi sunulmaz | `valid*`, `Monitor`, JSON null testleri |
-| R02 | Kısa eşik aşımı filtrelenir | Süre yeterliliği ve kısa sıçrama testi |
-| R03 | Histerezis ve toparlanma gecikmesi uygulanır | `PersistentCondition`, toparlanma testleri |
-| R04 | Kaybolan veri normal durum yaratmaz | Eski veri ve aktif alarmı koruma testleri |
-| R05 | Sayaç taşması zamanlayıcıları bozmaz | Alarm, örnek yaşı, buton, ısınma testleri |
-| R06 | Örnek veri açıkça işaretlenir | `simulated` alanı ve senaryo testi |
-| R07 | Telemetri geçerli JSON'dur | 161 satır JSON parse ve kısa tampon testi |
-| R08 | Donanım katmanı gerçek hedefe derlenir | PlatformIO profil derlemeleri |
-| R09 | Bir haftalık pil ömrü | Henüz doğrulanmadı; akım ve çalışma döngüsü deneyi gerekir |
-| R10 | Gıda bozulmasını doğru sınıflandırma | Bu sürümde uygulanmadı; deney/veri seti gerekir |
+| R01 | Geçersiz veri gerçek ölçüm gibi sunulmaz | `valid*`, JSON `null` testleri |
+| R02 | Tek seferlik aşım uyarı vermez | "single hot reading is ignored" |
+| R03 | Uyarı art arda N ölçümle açılır/kapanır, histerezis uygulanır | ölçüm sayısı ve histerezis testleri |
+| R04 | Kayıp veri açık uyarıyı kapatmaz | "sensor fault keeps an active warning" |
+| R05 | Uyarı durumu derin uykudan sonra korunur | save/restore testleri |
+| R06 | Örnek veri açıkça işaretlenir | `simulated` alanı, senaryo testi |
+| R07 | Telemetri geçerli JSON'dur | 32 satırlık senaryo, kısa tampon testi |
+| R08 | Firmware ESP32 hedefine derlenir | 3 PlatformIO profili |
+| R09 | Bir haftalık pil ömrü | Doğrulanmadı; gerçek kartta akım ölçümü gerekir |
+| R10 | Gıda bozulmasını sınıflandırma | Uygulanmadı; deney verisi gerekir |
 
 ## Bilinen sınırlar ve sonraki geliştirme
 
-1. Gerçek kart/pin planı, modül besleme yolları ve sensör adresleri masaüstünde doğrulanacak.
-2. MQTT/bulut veya mobil bildirim gerekiyorsa veri saklama, kimlik doğrulama ve tekrar gönderim tasarlanacak.
-3. Kalibrasyon, gerçek zaman saati ve kalıcı ölçüm geçmişi eklenecek; mevcut zaman yalnız açılıştan geçen süredir.
-4. Gaz ısıtıcısı güç kesintisi geri bildirimi ve analog hat teşhisi donanımla ele alınacak.
-5. Gerçek akımlar ölçülüp enerji bütçesi yeniden kurulacak; geliştirme kartı ve modül akımları sensör çipinden farklıdır.
-6. Gıda türüyle etiketlenmiş deney verisi varsa gaz/sıcaklık/nem ilişkisi ayrıca modellenecek.
+1. Gerçek kart, pinler ve sensör adresleri masada doğrulanacak.
+2. MQTT gönderimi (TLS, QoS 1, topic/JSON biçimi backend ekibiyle) eklenecek.
+3. Wi-Fi bağlanamazsa ölçüm o turda gönderilmez; yeniden gönderme tasarlanmadı.
+4. Gerçek zaman saati yok; zaman damgası backend'de eklenmeli.
+5. Gerçek akımlar ölçülüp enerji bütçesi yeniden hesaplanacak.
+6. MQ-135 için 90 s ısıtmanın yeterliliği deneyle doğrulanacak.

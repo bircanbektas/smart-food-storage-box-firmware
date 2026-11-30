@@ -1,186 +1,184 @@
 # Smart Food Storage Box — ESP32 prototip yazılımı
 
-**Sürüm:** 0.1.0 · **Tarih:** 30.11.2026 · **Hedef:** klasik ESP32-WROOM geliştirme kartı
+**Sürüm:** 0.2.0-dev · **Tarih:** 30.11.2026 · **Hedef:** klasik ESP32-WROOM-32 geliştirme kartı
+**Proje:** XXX497 Engineering Design, P11, Takım 27
 
-Bu proje, paylaşılan Smart Box BOM ve mekanik yerleşim taslağı için hazırlanmıştır.
-Sıcaklık ve nemi izler, süre ve histerezis içeren saklama koşulu uyarıları üretir;
-ölçümleri OLED, USB seri port ve isteğe bağlı yerel Wi-Fi API üzerinden sunar.
-Donanım henüz hazır değilken aynı karar mantığı örnek verilerle çalıştırılabilir.
+v0.1.0, ekip dışından bir mekatronik mühendisinin desteğiyle hazırlandı. v0.2, gömülü
+sistem ekibinin (Bircan Bektaş, Muhammet Egehan Kırmızı) bu sürümü Hafta 3–4
+raporlarındaki ekip kararlarına uyarladığı sürümdür. Değişikliklerin adım adım
+listesi `CHANGELOG.md` içindedir.
 
-İlk açılacak dosyalar: bu README, `config/AppConfig.h`, `config/DeviceConfig.h`
-ve `src/main.cpp`. Bağlantı planı `docs/HARDWARE.md` içindedir.
+## 1. Kısaca nasıl çalışır?
 
-## 1. Bu sürümde çalışanlar
+Kart sürekli çalışmaz; pil ömrü için **derin uyku döngüsü** kullanır:
 
-- AHT20 sıcaklık/nem okuma; BMP280 basıncı ayrı ve isteğe bağlı telemetri alanıdır.
-- OLED SSD1306 128×64; açılışta, durum değişiminde veya butona basınca görünür,
-  ardından 15 saniyede kapanır.
-- Düşük/yüksek sıcaklık ve düşük/yüksek nem için ayrı alarm durumları.
-- Varsayılan 15 saniye alarm gecikmesi, 10 saniye normale dönme gecikmesi.
-- Geçersiz/eksik/eski sıcaklık-nem verisinde sensör arızası durumu.
-- Sensör yeniden bağlandığında 30 saniyelik yeniden başlatma denemeleri.
-- USB üzerinde JSON satırları; tüm verilerde birim, geçerlilik ve örnek yaşı.
-- İsteğe bağlı, aynı Wi-Fi ağından erişilen salt-okunur HTTP/JSON API.
-- MQ135 için kapalı / ısınıyor / yalnız ham ADC / hata durumları.
-- İsteğe bağlı 1S batarya gerilimi ölçümü; gerilimden SOC yüzdesi uydurulmaz.
-- Düşük güç profilinde OLED yönetimi ve aralıklı light-sleep.
-- Bilgisayarda gerçek çekirdek kodunu çalıştıran test ve senaryo aracı.
+```text
+uyan (30 dk'da bir) → sıcaklık/nem/basınç oku → (her 2. uyanışta) MQ-135'i 90 s ısıt ve oku
+→ değerlendir → OLED'de ~10 s göster → JSON olarak gönder → derin uyku
+```
 
-**Bu sürümün sınırı:** gıda bozulma sınıflandırıcısı, raf ömrü tahmini, bulut,
-telefon push bildirimi ve yerel mobil uygulama henüz geliştirilmedi. `monitoring`
-durumu yalnız izleme eşiklerine ilişkin bir durumdur; "gıda tüketilebilir" anlamı
-taşımaz. Gaz sensörü verisi alarm kararına veya ppm hesabına dahil edilmez.
+- Derin uykuda ESP32'nin normal belleği silinir; kart uyanınca program `setup()`
+  fonksiyonundan yeniden başlar. Uyanma sayacı ve uyarı sayaçları **RTC belleğinde**
+  (`RTC_DATA_ATTR`) tutulur, bu bellek uykuda silinmez.
+- **Uyarı kuralı:** sıcaklık veya nem sınırı **üst üste 2 ölçüm** aşarsa uyarı açılır
+  (30 dk döngüde ≈ 30 dk). Tek seferlik değişim (ör. kapak açılışı) uyarı vermez.
+  Uyarı, değer histerezis payı kadar geri dönüp **üst üste 2 normal ölçüm** alınınca kalkar.
+- **Sensör hatası:** sıcaklık/nem okunamazsa `sensor_fault` gösterilir; sahte değer
+  üretilmez, açık bir uyarı da sensör koptu diye kapanmaz.
+- **Buton yoktur** (Hafta 4 ekip kararı). Ekran her ölçümden sonra kendiliğinden açılır.
+- **Gönderim:** şimdilik USB seri porta JSON satırı yazılır. MQTT (backend ekibinin
+  broker'ı) sonraki adımda eklenecektir.
 
-## 2. Başlamak için üç yol
+**Bu sürümün sınırları:** gerçek kartta henüz denenmedi; MQTT yok; gıda bozulma
+sınıflandırması ve raf ömrü tahmini yok; bir haftalık pil ömrü doğrulanmadı.
+`monitoring` durumu yalnızca saklama koşullarının sınırlar içinde olduğunu söyler,
+"gıda tüketilebilir" anlamı taşımaz. MQ-135 verisi ham ADC değeridir; ppm veya
+bozulma kararına çevrilmez.
 
-### A. ESP32 veya sensör olmadan bilgisayarda deneme
+## 2. Derleme profilleri
 
-Python 3 ve bir C++17 derleyicisi (g++ veya clang++) gerekir. Harici Python paketi
-gerektirmez. Proje klasöründe çalıştırın:
+| Profil | Ne yapar? | Uyku |
+|---|---|---|
+| `esp32-sim` | Sensör/ekran gerekmez; örnek veri senaryosu (`simulated: true`) | 10 s (izlemek kolay olsun diye) |
+| `esp32-hardware` | Gerçek AHT20 + BMP280 ve OLED | 30 dk |
+| `esp32-wifi-demo` | Uyanık kalır, aynı Wi-Fi ağından okunabilen yerel HTTP API, örnek veri | Uyku yok — yalnız gösterim içindir, pil dostu değildir |
+
+### A. Yalnız ESP32 ile deneme modu
+
+1. VS Code ve PlatformIO IDE eklentisini kurun, `platformio.ini` dosyasının bulunduğu klasörü açın.
+2. PlatformIO terminalinde:
+
+```sh
+pio settings set enable_telemetry No
+pio run -e esp32-sim -t upload
+pio device monitor -b 115200
+```
+
+Beklenen çıktı (her 10 saniyede bir):
+
+```text
+# SmartBox 0.2.0-dev - storage conditions prototype
+# Wake-up #1
+{"schema_version":"1.0","firmware_version":"0.2.0-dev","simulated":true, ... "status":"monitoring", ...}
+# Deep sleep for 10 s
+# SmartBox 0.2.0-dev - storage conditions prototype
+# Wake-up #2
+...
+```
+
+`Wake-up` numarasının her seferinde artması, RTC belleğinin uykuda korunduğunu gösterir.
+USB kablosu veri desteklemelidir.
+
+### B. Gerçek sensörlerle
+
+Önce `docs/HARDWARE.md` bağlantılarını kontrol edin, sonra:
+
+```sh
+pio run -e esp32-hardware -t upload
+pio device monitor -b 115200
+```
+
+Sensör yoksa sahte veri üretilmez, `sensor_fault` görülür. BMP280 veya ekranın
+olmaması sıcaklık/nem izlemeyi durdurmaz. MQ-135 ve batarya ölçümü varsayılan kapalıdır.
+
+### C. Bilgisayarda test (ESP32 gerekmez)
+
+Python 3 ve bir C++17 derleyicisi gerekir (g++, clang++ veya zig).
 
 ```sh
 python tools/test_native.py
 ```
 
-Windows'ta `python` yerine gerekirse `py` kullanın; MinGW/g++ kurulu değilse bu
-bilgisayar testi için derleyici kurulmalıdır. Derleyici konumu `CXX` ortam
-değişkeni ile belirtilebilir. Test sonrası `.build/demo.jsonl` oluşur.
+Windows'ta derleyici yoksa: `pip install ziglang`, ardından içinde
+`@python -m ziglang c++ %*` yazan bir `zigcxx.cmd` dosyası oluşturup `CXX` ortam
+değişkenini bu dosyanın yoluna ayarlayın. Klasör yolunda Türkçe karakter varsa
+projeyi İngilizce karakterli bir yola kopyalayıp orada çalıştırın.
+Bu test donanımdan bağımsız C++ çekirdeğini çalıştırır; I2C/ADC/Wi-Fi ve pil
+tüketimini doğrulamaz.
 
-Bu, ESP32 emülatörü değildir: donanımdan bağımsız C++ karar ve serileştirme kodunun
-bilgisayarda çalıştırılmasıdır. I2C/ADC/Wi-Fi ve pil tüketimini doğrulamaz.
+## 3. Ayarlar
 
-### B. Yalnız ESP32 ile deneme modu
+`config/AppConfig.h`:
 
-1. VS Code ve PlatformIO IDE eklentisini kurun.
-2. ZIP'i çıkartın; `platformio.ini` dosyasının bulunduğu proje klasörünü açın.
-3. PlatformIO terminalinde aşağıdaki komutları çalıştırın:
-
-```sh
-pio settings set enable_telemetry No
-pio run -e esp32-sim
-pio run -e esp32-sim -t upload
-pio device monitor -b 115200
-```
-
-Bu profilde harici sensör/ekran gerekmez; MQ135 çıkışı kapalıdır, Wi-Fi kapalıdır.
-Seri çıktıların `simulated: true` alanı örnek veriyi açıkça işaretler. USB kablosu
-veri desteklemelidir; kartın USB-UART sürücüsü ve portu bilgisayara göre değişir.
-
-### C. Gerçek sensörlerle çalışma
-
-Önce `docs/HARDWARE.md` bağlantı tablosunu ve modül modellerini doğrulayın:
-
-```sh
-pio run -e esp32-hardware
-pio run -e esp32-hardware -t upload
-pio device monitor -b 115200
-```
-
-Sensör yoksa gerçek veri yerine örnek veri üretilmez; `sensor_fault` görülür.
-BMP280 veya ekran yokluğu sıcaklık/nem okumalarını tek başına durdurmaz.
-MQ135 ve batarya ADC'si bu profilde de ayrıca etkinleştirilene kadar kapalıdır.
-
-## 3. Yapılandırma
-
-`config/AppConfig.h` uygulama sürelerini ve eşikleri içerir:
-
-| Ayar | İlk değer | Anlamı |
+| Ayar | Değer | Anlamı |
 |---|---:|---|
-| Sıcaklık alt / üst eşik | 0 / 8 °C | Soğuk saklama denemesi için örnek değer |
-| Sıcaklık histerezisi | 0,5 °C | Alarmın normale dönmesi için gereken fark |
-| Nem alt / üst eşik | %20 / %95 RH | Örnek koşul uyarısı |
-| Nem histerezisi | 3 yüzde puan | Örneğin yüksek nem alarmı %92'de toparlanır |
-| Alarm gecikmesi | 15 s | Eşik aşımının kesintisiz sürmesi gereken süre |
-| Normale dönme gecikmesi | 10 s | Toparlanma koşulunun sürmesi gereken süre |
-| Ölçüm / seri log aralığı | 5 / 5 s | Durum değişiminde ek log da üretilir |
-| Verinin eski sayılması | 15 s üstü | Son sıcaklık/nem verisi zaman aşımı |
+| Sıcaklık alt / üst sınır | 0 / 8 °C | Soğuk saklama için örnek değer |
+| Sıcaklık histerezisi | 0,5 °C | Uyarının kalkması için gereken geri dönüş payı |
+| Nem alt / üst sınır | %20 / %95 RH | Örnek değer |
+| Nem histerezisi | 3 puan | Ör. yüksek nem uyarısı %92 ve altında kalkabilir |
+| Uyarı için art arda ölçüm | **2** | `readingsToRaise` — 1 = hemen, 3 ≈ 60 dk |
+| Uyarının kalkması için art arda normal ölçüm | **2** | `readingsToClear` |
+| Uyanma aralığı | 30 dk | `kWakeIntervalMinutes` |
+| Gaz ölçümü | her 2. uyanış (60 dk) | `kGasEveryNthWake` |
+| OLED açık kalma | 10 s | `kScreenOnMs` |
+| Verinin eski sayılması | 15 s | Yalnız Wi-Fi demo döngüsünde kullanılır |
 
-Bu eşikler gıda türüne göre doğrulanmış değildir. Ürün üzerinde kullanılacak
-eşikler ve gecikmeler deney/şartname sonucunda seçilmelidir. Örneğin 8 °C üstünde
-uyarı başladıktan sonra sıcaklığın 7,5 °C veya altına inip 10 saniye kalması gerekir.
-Tam üst/alt eşik değerleri yeni alarm başlatmaz; aşım gerekir.
+Sınırlar gıda türüne göre doğrulanmış değildir; test aşamasında belirlenecektir.
 
 `config/DeviceConfig.h` pinleri, I2C adreslerini ve özellik anahtarlarını içerir:
 
 | Anahtar | Varsayılan | İşlev |
 |---|---:|---|
 | `SMARTBOX_SIMULATION` | 1 | Örnek veri kaynağı |
-| `SMARTBOX_OLED` | 0 | Profil gerçek donanımda 1 yapar |
-| `SMARTBOX_WIFI` | 0 | Yerel HTTP API |
-| `SMARTBOX_MQ135` | 0 | Gerçek MQ135 güç ve ADC kolu |
-| `SMARTBOX_MQ_WIRING_CONFIRMED` | 0 | MQ135 kablolaması kontrol edilmeden derlemeyi engeller |
+| `SMARTBOX_OLED` | 0 | `esp32-hardware` profilinde 1 |
+| `SMARTBOX_WIFI` | 0 | Yalnız `esp32-wifi-demo`: yerel HTTP API |
+| `SMARTBOX_MQ135` | 0 | Gerçek MQ-135 ısıtıcı ve ADC kolu |
+| `SMARTBOX_MQ_WIRING_CONFIRMED` | 0 | MQ-135 kablolaması kontrol edilmeden derlemeyi engeller |
 | `SMARTBOX_BATTERY_ADC` | 0 | Harici bölücü üzerinden batarya gerilimi |
-| `SMARTBOX_LIGHT_SLEEP` | 0 | Wi-Fi ve MQ135 kapalıyken kısa light-sleep |
 
-Özellikleri `platformio.ini` içindeki ilgili ortamın `build_flags` alanında
-`-DANAHTAR=1` ile açın. MQ135 ve light-sleep aynı anda bu sürümde desteklenmez.
+Özellikleri `platformio.ini` içindeki ortamın `build_flags` alanına `-DANAHTAR=1`
+yazarak açın. MQ-135, Wi-Fi demo profiliyle birlikte kullanılamaz (derleme durur).
 
-## 4. Wi-Fi ve telefondan görüntüleme
+## 4. Deneme senaryosu (`esp32-sim`)
 
-`config/secrets.example.h` dosyasını `config/secrets.h` olarak kopyalayın ve yalnız
-kendi bilgisayarınızda SSID/parolayı girin. Dosya `.gitignore` kapsamındadır.
+Senaryo **ölçüm sırasına göre** ilerler ve 16 ölçümde bir tekrar eder
+(cihazda 10 s'de bir ölçüm → ~3 dakika):
+
+| Ölçüm no. | Örnek olay | Beklenen durum |
+|---|---|---|
+| 1–2 | 4 °C, %65 RH | `monitoring` |
+| 3 | Tek seferlik 10 °C | `monitoring` (kısa sıçrama yok sayılır) |
+| 5–7 | 10 °C | 6. ölçümde `condition_warning` |
+| 8–9 | Yeniden 4 °C | 9. ölçümde `monitoring` |
+| 10 | Sıcaklık okunamadı | `sensor_fault` |
+| 11 | Geçerli veri | `monitoring` |
+| 12–14 | Nem %98 | 13. ölçümde `condition_warning` |
+| 15–16 | Nem %65 | 16. ölçümde `monitoring` |
+
+## 5. Wi-Fi demo (yerel API)
+
+`config/secrets.example.h` dosyasını `config/secrets.h` olarak kopyalayıp SSID ve
+parolayı yalnız kendi bilgisayarınızda girin (dosya `.gitignore` kapsamındadır).
 
 ```sh
 pio run -e esp32-wifi-demo -t upload
 pio device monitor -b 115200
 ```
 
-Telefondan aynı yerel ağa bağlanıp seri portta yazılan adresi açın:
-
-```text
-http://CIHAZ_IP/api/v1/status
-```
-
-`/health` ölçüm verisi mevcutken 200, veri yok/eski/geçersizken 503 döndürür.
-Koşul uyarısında veri hâlâ mevcut olduğundan 200 dönebilir; sağlık uç noktası
-alarm sorgusunun yerine geçmez. `/api/v1/status` durum ve alarm maskesini içerir.
-
-Bu yerel API, mobil uygulamanın kullanabileceği ilk arayüzdür. Kimlik doğrulama ve
-TLS yoktur; prototipi güvenilen yerel ağda kullanın ve internetten erişime açmayın.
-API salt-okunurdur; uzaktan ısıtıcı veya eşik değiştirme komutu içermez.
-SSID boş bırakıldığında otomatik erişim noktası açılmaz; Wi-Fi kapalı kalır.
-
-## 5. Deneme senaryosu
-
-Senaryo 160 saniyede tekrar eder. Bilgisayar demosu 1 saniyede bir, ESP32 demosu
-5 saniyede bir örnek üretir; süre kuralları aynıdır.
-
-| Zaman | Örnek olay | Beklenen sonuç |
-|---|---|---|
-| 0–15 s | 4 °C, %65 RH | İzleme |
-| 15–20 s | Kısa süreli 10 °C | Süre dolmadığı için alarm yok |
-| 35–70 s | Kalıcı 10 °C | 50. saniyede sıcaklık uyarısı |
-| 70–90 s | Yeniden 4 °C | 80. saniyede uyarı kalkar |
-| 90–100 s | Sıcaklık ölçümü kayıp | Sensör arızası |
-| 100–110 s | Geçerli veri geri geldi | İzleme devam eder |
-| 110–145 s | Nem %98 RH | 125. saniyede yüksek nem uyarısı |
-| 145–160 s | Nem %65 RH | 155. saniyede uyarı kalkar |
+Telefon aynı ağdayken seri portta yazılan adresi açın: `http://CIHAZ_IP/api/v1/status`.
+Kimlik doğrulama ve TLS yoktur; yalnız güvenilen yerel ağda gösterim içindir.
+Ürünün asıl haberleşmesi MQTT olacaktır (Hafta 3 ekip kararı).
 
 ## 6. Proje yapısı
 
 | Konum | Sorumluluk |
 |---|---|
-| `src/main.cpp` | Uygulama yaşam döngüsü ve zamanlama |
-| `src/SensorService.*` | Gerçek / örnek veri kaynağı ve sensör tekrar denemesi |
-| `src/DisplayService.*` | OLED ve ekran açık kalma süresi |
-| `src/NetworkService.*` | İsteğe bağlı yerel ağ bağlantısı ve HTTP API |
-| `lib/SmartBoxCore/src/SmartBoxCore.*` | Veri doğrulama, süre/histerezis, durumlar, buton |
+| `src/main.cpp` | Derin uyku döngüsü (ve Wi-Fi demo döngüsü) |
+| `src/SensorService.*` | AHT20/BMP280 okuma, MQ-135 ısıtma + okuma, örnek veri |
+| `src/DisplayService.*` | OLED ve açık kalma süresi |
+| `src/NetworkService.*` | Yalnız Wi-Fi demo: yerel HTTP API |
+| `lib/SmartBoxCore/src/SmartBoxCore.*` | Veri doğrulama, "art arda N ölçüm" kuralı, histerezis, durumlar, RTC'ye kaydetme |
 | `lib/SmartBoxCore/src/Telemetry.cpp` | Sabit tamponla JSON üretimi |
-| `config/` | Eşikler, süreler, pinler, yerel Wi-Fi bilgileri |
-| `test/native/` | Donanımdan bağımsız davranış testleri |
-| `tools/` | Test çalıştırma ve bilgisayarda senaryo üretme |
-| `docs/` | Bağlantılar, mimari, API, doğrulama ve geliştirme planı |
+| `config/` | Sınırlar, süreler, pinler, yerel Wi-Fi bilgileri |
+| `test/native/`, `tools/` | Bilgisayar testleri ve senaryo aracı |
+| `docs/` | Bağlantılar, mimari, JSON biçimi, doğrulama |
 
-## 7. Doğrulama ve sonraki adım
+## 7. Doğrulama ve sonraki adımlar
 
-Çalıştırılan kontrollerin sonucu `docs/VALIDATION.md` içindedir. Derleme başarısı
-gerçek donanım testi değildir. İlk masaüstü donanım denemesinde şu sıra izlenir:
-USB ile ESP32, AHT20, BMP280, OLED/buton, Wi-Fi; en son ayrı besleme incelemesiyle
-batarya ve MQ135. Önce USB ile çalışmak, yazılım ve pil kaynaklı sorunları ayırır.
+Çalıştırılan kontroller `docs/VALIDATION.md` içindedir (37/37 test, 3/3 ESP32
+derlemesi). Derleme başarısı gerçek donanım testi değildir. İlk masa denemesi
+sırası: USB ile ESP32 (`esp32-sim`) → AHT20/BMP280 → OLED → batarya ve MQ-135
+(ayrı besleme incelemesiyle).
 
-Bir haftalık pil ömrü bu sürümde doğrulanmamıştır. Kartın, yükselticinin, sensörün
-ve ekranın gerçek akımları ölçülmeden BOM'daki senaryo A/B değerleri sonuç olarak
-kullanılmamalıdır. Gaz sensörünü kısa aralıklarla kapatıp açan bir çalışma modu
-özellikle eklenmemiştir; kararlılık deneyi önce yapılmalıdır.
-
-Kaynak belgeler ve sabitlenen kütüphaneler: `docs/REFERENCES.md`.
+Sonraki adımlar: MQTT gönderimi (backend ekibiyle topic ve JSON biçimi), gerçek
+kartta akım ölçümü ve pil ömrü hesabı, MQ-135 kararlılık deneyi.
