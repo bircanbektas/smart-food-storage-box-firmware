@@ -19,6 +19,9 @@
 #ifndef SMARTBOX_BATTERY_ADC
 #define SMARTBOX_BATTERY_ADC 0
 #endif
+#ifndef SMARTBOX_BUTTON
+#define SMARTBOX_BUTTON 0 // 1 = optional push button on GPIO33 (removed in Week 4, re-tested on the bench)
+#endif
 #ifndef SMARTBOX_BENCH
 #define SMARTBOX_BENCH 0 // 1 = bench test: real sensors, but sleep only 10 s
 #endif
@@ -33,7 +36,10 @@
 namespace pins {
 inline constexpr int kSda = 21;
 inline constexpr int kScl = 22;
-// No push button: removed in the Week 4 team meeting (24.11.2026).
+// Optional push button (SMARTBOX_BUTTON = 1): one leg to GPIO33, the other to GND.
+// GPIO33 is an RTC pin, so it can wake the ESP32 from deep sleep. Internal pull-up:
+// not pressed = HIGH, pressed = LOW. (Removed in the Week 4 meeting; bench test.)
+inline constexpr int kButton = 33;
 inline constexpr int kMqAnalog = 34; // ADC1; input-only, external divider (values set by circuit schematic)
 inline constexpr int kBatteryAnalog = 35; // ADC1; input-only (optional battery measurement)
 inline constexpr int kMqHeaterEnable = 25; // active-HIGH external heater switch (pin from the Week 4 pin assignment)

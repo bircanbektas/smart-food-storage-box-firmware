@@ -16,6 +16,8 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <esp_sleep.h>
+#include <driver/rtc_io.h>
+#include <sys/time.h>
 #include <SmartBoxCore.h>
 #include "AppConfig.h"
 #include "DeviceConfig.h"
@@ -71,6 +73,20 @@ void printTelemetry(uint32_t now) {
 RTC_DATA_ATTR uint32_t wakeCount = 0;
 // The alarm counters ("2 readings in a row") must also survive deep sleep.
 RTC_DATA_ATTR smartbox::MonitorMemory savedAlarms;
+// When the next regular (timer) wake-up is due. The system clock keeps running
+// during deep sleep, so after a button wake-up we can sleep only the rest of
+// the 30 min and the regular schedule is not changed.
+RTC_DATA_ATTR int64_t nextScheduledUs = 0;
+
+int64_t nowUs() {
+    timeval tv{};
+    gettimeofday(&tv, nullptr);
+    return static_cast<int64_t>(tv.tv_sec) * 1000000LL + tv.tv_usec;
+}
+
+bool wokenByButton() {
+    return SMARTBOX_BUTTON && esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0;
+}
 
 // Keeps the OLED on for kScreenOnMs, then DisplayService turns it off.
 void showOnScreen() {
@@ -82,6 +98,26 @@ void showOnScreen() {
         delay(100);
     }
     screen.tick(monitor, millis()); // time is over -> display off
+}
+
+// A button press: measure now and show the values, but do NOT count this extra
+// reading for the "2 readings in a row" rule and do NOT heat the gas sensor.
+void runButtonCheck() {
+    Serial.println("# Button pressed: reading now (not counted for warnings)");
+    sensors.begin(millis());
+    screen.begin(millis());
+    delay(100);
+    smartbox::Sample sample = sensors.read(millis(), wakeCount);
+    if (SMARTBOX_SIMULATION || SMARTBOX_MQ135) {
+        sample.gasState = smartbox::GasState::Skipped;
+        sample.gasValid = false;
+    }
+    monitor.restore(savedAlarms);   // current warnings are shown ...
+    monitor.ingest(sample);
+    monitor.tick(sample.capturedAtMs);
+    // ... but savedAlarms is NOT updated: the regular schedule decides the warnings.
+    showOnScreen();
+    printTelemetry(millis());
 }
 
 void runOneCycle() {
@@ -114,21 +150,46 @@ void runOneCycle() {
     monitor.tick(sample.capturedAtMs);
     savedAlarms = monitor.memory();
 
-    // 5) Show the values on the OLED for ~10 s.
-    showOnScreen();
+    // 5) Show the values on the OLED for ~10 s. With a button the display is shown
+    //    only when the user presses it (saves battery); without one, every time.
+    if (!SMARTBOX_BUTTON) { showOnScreen(); }
 
     // 6) Send. For now: one JSON line on the USB serial port.
     //    MQTT publishing to the backend is added in step 6.
     printTelemetry(millis());
 }
 
-void goToDeepSleep() {
+void goToDeepSleep(bool afterButton) {
     // The heater must be off while sleeping. A pull-down resistor on the
     // switch input is still needed: pins float during deep sleep and reset.
     digitalWrite(pins::kMqHeaterEnable, LOW);
-    Serial.printf("# Deep sleep for %lu s\n", static_cast<unsigned long>(config::kSleepSeconds));
+
+    // Regular wake-up: next one in kSleepSeconds. After a button press: only the
+    // rest of the current period, so the 30 min schedule stays the same.
+    int64_t sleepUs = static_cast<int64_t>(config::kSleepSeconds) * 1000000LL;
+    if (afterButton) {
+        sleepUs = nextScheduledUs - nowUs();
+        if (sleepUs < 1000000LL) { sleepUs = 1000000LL; } // at least 1 s
+    } else {
+        nextScheduledUs = nowUs() + sleepUs;
+    }
+
+#if SMARTBOX_BUTTON
+    // Wait until the button is released (max. 3 s), otherwise we wake up at once.
+    pinMode(pins::kButton, INPUT_PULLUP);
+    const uint32_t start = millis();
+    while (digitalRead(pins::kButton) == LOW && millis() - start < 3000U) { delay(10); }
+    // Wake up when GPIO33 goes LOW (button pressed). The RTC pull-up keeps the
+    // pin HIGH during deep sleep.
+    const gpio_num_t button = static_cast<gpio_num_t>(pins::kButton);
+    rtc_gpio_pullup_en(button);
+    rtc_gpio_pulldown_dis(button);
+    esp_sleep_enable_ext0_wakeup(button, 0);
+#endif
+
+    Serial.printf("# Deep sleep for %lu s\n", static_cast<unsigned long>(sleepUs / 1000000LL));
     Serial.flush(); // finish sending the text before the chip sleeps
-    esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(config::kSleepSeconds) * 1000000ULL);
+    esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(sleepUs));
     esp_deep_sleep_start(); // never returns; the next wake-up starts at setup()
 }
 #else
@@ -151,8 +212,9 @@ void setup() {
     lastSampleMs = millis() - config::kSamplePeriodMs; // first reading immediately
     lastLogMs = millis() - config::kLogPeriodMs;
 #else
-    runOneCycle();
-    goToDeepSleep();
+    const bool button = wokenByButton();
+    if (button) { runButtonCheck(); } else { runOneCycle(); }
+    goToDeepSleep(button);
 #endif
 }
 

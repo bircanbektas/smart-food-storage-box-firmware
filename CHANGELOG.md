@@ -116,5 +116,20 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - Bench: the OLED only worked with VCC = 5 V (VIN); without supply it disturbed the I2C bus
   (phantom powering). Details in `docs/HARDWARE.md` and `validation/hardware-test-2026-12-01.md`.
 
+### Optional push button (01.12.2026, bench test)
+- `SMARTBOX_BUTTON` (default 0; on in `esp32-bench-gas`): button between GPIO33 (RTC pin,
+  internal pull-up) and GND. The button wakes the ESP32 from deep sleep (ext0 wake-up).
+- Button wake-up = instant check: read sensors, show the OLED ~10 s, print JSON. The extra
+  reading is NOT counted for the "2 readings in a row" rule and the gas heater is not used.
+- After a button wake-up the board sleeps only the rest of the period (system clock keeps
+  running in deep sleep; `nextScheduledUs` in RTC memory), so the 30 min schedule stays.
+- With the button enabled the OLED is shown only on a button press (saves battery);
+  without it, after every measurement (Week 4 decision).
+- Bench: press at 30.3 s woke the board at once, OLED shown, sequence unchanged (6),
+  then "Deep sleep for 1 s" and the regular wake-up #7 followed. Presses while the board
+  is awake are not detected (only during sleep).
+- The team decided in Week 4 not to use a button; this is a bench option until the team
+  confirms or rejects it.
+
 ### Next steps
 6. MQTT publishing (when the backend team's broker is ready).
