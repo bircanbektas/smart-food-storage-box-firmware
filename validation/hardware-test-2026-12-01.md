@@ -83,3 +83,8 @@ After the tissue was removed the value kept falling to **1135** (below the earli
 ~1450): the new sensor was still warming up and its clean-air value drifts down for hours (reason
 for the > 48 h burn-in). Design consequence: a "gas rising" rule must compare against a **moving
 baseline** (e.g. the average of recent readings), not a fixed number.
+
+Later check with a multimeter: **0.37 V** at the GPIO34 divider midpoint (raw ADC ~320–340).
+This matches the firmware reading, so wiring and ADC are fine. MQ sensors start with a high
+output after power-up and settle at a much lower clean-air value once the heater is warm
+(1.7 V at the first measurement was the warm-up value).
