@@ -98,7 +98,7 @@ Görseller boyutsal doğrulama veya kablolama şeması yerine geçmez. Sensörle
 bölmesi havasını örneklemesi, MQ135/ESP32 ısısının AHT20'yi saptırmaması,
 yoğuşmanın elektronik bölmeye yürümemesi ve bataryanın ayrı tutulması doğrulanır.
 PTFE membran sıvı girişini sınırlandırırken örnek hava yolunu kapatmamalıdır.
-Seçilen tasarımda kap gıdaya uygun PP'dir (BOM'daki "cam kap" satırı düzeltilecek);
+Ekip kararıyla gıda kabı **camdır** (BOM ile uyumlu; tasarım dosyasında hâlâ PP yazıyor, güncellenecek);
 kapak contası ve gıdaya temas uygunluğu yazılımdan bağımsızdır.
 
 ## BOM'daki açık noktalar

@@ -66,7 +66,7 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - `docs/ARCHITECTURE.md`: deep-sleep flow, RTC variables, counting rule, updated
   requirement table (R05 = alarm state survives deep sleep).
 - `docs/HARDWARE.md`: no button, heater switch GPIO25 with external pull-down,
-  heating 90 s per gas reading, container food-grade PP.
+  heating 90 s per gas reading, container food-grade PP (corrected 01.12.2026: the team uses a glass container).
 - `docs/API.md`: `not_measured_this_cycle` gas state, `sequence` = wake counter,
   example taken from the real PC scenario output.
 - `docs/VALIDATION.md`: v0.2 results and the physical test plan.
