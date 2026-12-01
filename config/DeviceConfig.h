@@ -22,12 +22,18 @@
 #ifndef SMARTBOX_BUTTON
 #define SMARTBOX_BUTTON 1 // push button on GPIO33 (team decision 01.12.2026: button is back; 0 = no button)
 #endif
+#ifndef SMARTBOX_MQTT
+#define SMARTBOX_MQTT 0 // 1 = send each reading over Wi-Fi + MQTT (needs config/secrets.h)
+#endif
 #ifndef SMARTBOX_BENCH
 #define SMARTBOX_BENCH 0 // 1 = bench test: real sensors, but sleep only 10 s
 #endif
 
 #if SMARTBOX_MQ135 && !SMARTBOX_MQ_WIRING_CONFIRMED
 #error "Confirm MQ135 AO divider, 5V heater supply and dedicated load switch first"
+#endif
+#if SMARTBOX_WIFI && SMARTBOX_MQTT
+#error "Wi-Fi demo profile (local HTTP API) and MQTT sending are separate profiles"
 #endif
 #if SMARTBOX_WIFI && SMARTBOX_MQ135
 #error "Wi-Fi demo profile stays awake; MQ-135 is only supported in the deep-sleep cycle"

@@ -4,7 +4,7 @@
 // then deep sleep (team decision, Week 3-4 reports):
 //
 //   wake up -> read sensors (gas on every 2nd wake) -> evaluate
-//           -> show on the OLED (~10 s) -> send -> deep sleep (30 min)
+//           -> show on the OLED (~10 s, on button press) -> send (MQTT) -> deep sleep (30 min)
 //
 // In deep sleep the ESP32 is almost off and its normal RAM is erased. When the
 // timer wakes it up, the program starts again from setup(). loop() is never
@@ -24,6 +24,7 @@
 #include "SensorService.h"
 #include "DisplayService.h"
 #include "NetworkService.h"
+#include "MqttService.h"
 
 namespace {
 SensorService sensors;
@@ -60,12 +61,31 @@ void startI2c() {
     }
 }
 
-// Prints the current reading as one JSON line on the USB serial port.
+#if SMARTBOX_WIFI
+// Wi-Fi demo: prints the current reading as one JSON line on the USB serial port.
 void printTelemetry(uint32_t now) {
     char payload[1024];
     if (smartbox::writeTelemetry(monitor, now, payload, sizeof(payload))) { Serial.println(payload); }
     else { Serial.println("# Telemetry serialization failed"); }
 }
+#else
+MqttService mqtt;
+
+// Builds the message in the backend format v0.2 (with device_id and trigger), prints it
+// on the USB serial port and, with SMARTBOX_MQTT = 1, sends it to the broker.
+// The serial line is exactly the MQTT payload, so both can be compared on the bench.
+void sendTelemetry(const char* trigger) {
+    char id[32];
+    MqttService::deviceId(id, sizeof(id));
+    char payload[1024];
+    if (!smartbox::writeTelemetry(monitor, millis(), smartbox::MessageInfo{id, trigger}, payload, sizeof(payload))) {
+        Serial.println("# Telemetry serialization failed");
+        return;
+    }
+    Serial.println(payload);
+    if (SMARTBOX_MQTT) { mqtt.sendOnce(id, payload); }
+}
+#endif
 
 #if !SMARTBOX_WIFI
 // RTC_DATA_ATTR stores the variable in RTC memory. Normal RAM is erased during
@@ -117,7 +137,7 @@ void runButtonCheck() {
     monitor.tick(sample.capturedAtMs);
     // ... but savedAlarms is NOT updated: the regular schedule decides the warnings.
     showOnScreen();
-    printTelemetry(millis());
+    sendTelemetry("button");
 }
 
 void runOneCycle() {
@@ -154,9 +174,9 @@ void runOneCycle() {
     //    only when the user presses it (saves battery); without one, every time.
     if (!SMARTBOX_BUTTON) { showOnScreen(); }
 
-    // 6) Send. For now: one JSON line on the USB serial port.
-    //    MQTT publishing to the backend is added in step 6.
-    printTelemetry(millis());
+    // 6) Send: one JSON line on the USB serial port and, with SMARTBOX_MQTT = 1,
+    //    the same JSON to the broker (QoS 1, wait for PUBACK, then Wi-Fi off).
+    sendTelemetry("timer");
 }
 
 void goToDeepSleep(bool afterButton) {

@@ -136,5 +136,29 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
   and ARCHITECTURE updated. BOM needs a button line again.
 - Heater switch and battery measurement: planned for next week (Week 6).
 
+### Step 6 – MQTT sending (01.12.2026, backend format v0.2)
+- Backend team (Mert Erden, Umut Varol) answered with format v0.2: same JSON plus
+  `device_id` and `trigger`; topic `p11/box/{device_id}/telemetry`, QoS 1, not retained,
+  wait for PUBACK; Fresh/Caution/At risk and battery % are calculated by the backend.
+- `SmartBoxCore`: `MessageInfo` + new `writeTelemetry()` overload adds `"device_id"` and
+  `"trigger"` after `firmware_version`; `validDeviceId()` checks the backend rule (1–64
+  letters, digits, `_`, `-`). Invalid ID or trigger -> no message (fails closed).
+- New `src/MqttService.*`: Wi-Fi on -> MQTT connect (TLS with the broker's CA certificate,
+  or plain TCP for a local test broker) -> publish QoS 1 -> PUBACK -> disconnect -> Wi-Fi
+  off. Every wait is bounded (Wi-Fi 15 s, broker 5 s), so a missing network never keeps
+  the box awake. Library: `256dpi/MQTT@2.5.2` (publish waits for PUBACK).
+- Device ID = `p11-box-` + Wi-Fi MAC address (stable across resets).
+- `main.cpp`: timer wake-ups send `trigger: "timer"`, button wake-ups `"button"`. The USB
+  serial line is now exactly the MQTT payload.
+- Credentials only in `config/secrets.h` (gitignored); `secrets.example.h` lists the fields.
+- New profile `esp32-bench-mqtt` (bench sensors + MQTT, 60 s sleep); `SMARTBOX_MQTT`
+  (default 0) and `SMARTBOX_SLEEP_SECONDS` settings.
+- Tests: **42/42** (5 new for the MQTT JSON), end-to-end scenario and guards pass. All 6
+  profiles build without warnings; with a filled `secrets.h` esp32-bench-mqtt uses
+  RAM 46,612 B / Flash 937,313 B (71.5 %, Wi-Fi + TLS).
+- Not yet done: test with the real remote broker (address/credentials pending from the
+  backend team); no retry or local storage if a send fails.
+
 ### Next steps
-6. MQTT publishing (when the backend team's broker is ready).
+- End-to-end test with the remote broker: ESP32 → broker (Umut) → REST API (Mert) → app (Ibrahim).
+- Then enable `SMARTBOX_MQTT` in `esp32-hardware` (30 min cycle).

@@ -30,10 +30,13 @@ uyan (30 dk'da bir) → sıcaklık/nem/basınç oku → (her 2. uyanışta) MQ-1
   gösterir. Bu ek ölçüm "art arda 2 ölçüm" sayımına girmez; ardından kart 30 dk
   düzenini bozmadan yalnızca kalan süre kadar uyur. Ekran yalnızca butona basınca açılır
   (pil tasarrufu). Butonsuz derleme için `SMARTBOX_BUTTON=0`: ekran her ölçümden sonra açılır.
-- **Gönderim:** şimdilik USB seri porta JSON satırı yazılır. MQTT (backend ekibinin
-  broker'ı) sonraki adımda eklenecektir.
+- **Gönderim:** her uyanışta JSON satırı USB seri porta yazılır. `SMARTBOX_MQTT=1` ile
+  aynı JSON Wi-Fi + MQTT ile backend'e gider (backend biçimi v0.2: `device_id` ve
+  `trigger` alanları eklidir; topic `p11/box/{device_id}/telemetry`, QoS 1). Kart broker'ın
+  onayını (PUBACK) bekler, bağlantıyı kapatır, Wi-Fi'ı kapatır ve uyur. Ayrıntı: bölüm 5.
 
-**Bu sürümün sınırları:** gerçek kartta henüz denenmedi; MQTT yok; gıda bozulma
+**Bu sürümün sınırları:** MQTT kodu derleniyor ama gerçek broker'la henüz denenmedi;
+gönderim başarısız olursa ölçüm saklanıp tekrar denenmez (kaybolur); gıda bozulma
 sınıflandırması ve raf ömrü tahmini yok; bir haftalık pil ömrü doğrulanmadı.
 `monitoring` durumu yalnızca saklama koşullarının sınırlar içinde olduğunu söyler,
 "gıda tüketilebilir" anlamı taşımaz. MQ-135 verisi ham ADC değeridir; ppm veya
@@ -45,6 +48,9 @@ bozulma kararına çevrilmez.
 |---|---|---|
 | `esp32-sim` | Sensör/ekran gerekmez; örnek veri senaryosu (`simulated: true`) | 10 s (izlemek kolay olsun diye) |
 | `esp32-hardware` | Gerçek AHT20 + BMP280 ve OLED | 30 dk |
+| `esp32-bench` | Masa testi: gerçek sensörler ve OLED | 10 s |
+| `esp32-bench-gas` | Masa testi + MQ-135 (modül sürekli 5 V'ta, 2 s bekleme) | 10 s |
+| `esp32-bench-mqtt` | Masa testi + her ölçümü MQTT ile broker'a gönderir (`config/secrets.h` gerekir) | 60 s |
 | `esp32-wifi-demo` | Uyanık kalır, aynı Wi-Fi ağından okunabilen yerel HTTP API, örnek veri | Uyku yok — yalnız gösterim içindir, pil dostu değildir |
 
 ### A. Yalnız ESP32 ile deneme modu
@@ -149,7 +155,39 @@ Senaryo **ölçüm sırasına göre** ilerler ve 16 ölçümde bir tekrar eder
 | 12–14 | Nem %98 | 13. ölçümde `condition_warning` |
 | 15–16 | Nem %65 | 16. ölçümde `monitoring` |
 
-## 5. Wi-Fi demo (yerel API)
+## 5. MQTT ile gönderme (`esp32-bench-mqtt`)
+
+1. `config/secrets.example.h` dosyasını `config/secrets.h` olarak kopyalayın ve doldurun:
+   Wi-Fi adı/parolası (2,4 GHz, WPA2; telefon hotspot'u uygundur, eduroam çalışmaz),
+   broker adresi, port, kullanıcı adı/parola ve broker'ın CA sertifikası (PEM).
+   `secrets.h` `.gitignore` kapsamındadır; parolalar gruba yazılmaz, koda girmez.
+2. Yükleyin ve izleyin:
+
+```sh
+pio run -e esp32-bench-mqtt -t upload
+pio device monitor -b 115200
+```
+
+Beklenen çıktı (her 60 s'de bir):
+
+```text
+# Wake-up #1
+{"schema_version":"1.0","firmware_version":"0.2.0-dev","device_id":"p11-box-24A1609C2B3C","trigger":"timer","simulated":false, ...}
+# Wi-Fi: connected, IP 192.168.1.23 (2150 ms)
+# MQTT: connecting to <broker>:8883 (TLS) as p11-box-24A1609C2B3C
+# MQTT: published to p11/box/p11-box-24A1609C2B3C/telemetry, PUBACK received
+# Deep sleep for 60 s
+```
+
+`PUBACK received` = broker mesajı aldı ve onayladı. Hata satırları:
+`Wi-Fi: no connection` (ağ adı/parola, 2,4 GHz), `connect failed (error -X, broker code 5)`
+(5 = kullanıcı adı/parola reddedildi; negatif hata = ağ/TLS/sertifika sorunu),
+`no PUBACK` (broker onay vermedi). `device_id` ESP32'nin MAC adresinden üretilir,
+resetten sonra değişmez. CA sertifikası boş bırakılırsa TLS kullanılmaz (yalnız yerel
+test broker'ı, port 1883). Her adımın süre sınırı vardır (Wi-Fi 15 s, broker 5 s);
+ağ yoksa kart vazgeçip uyur.
+
+## 6. Wi-Fi demo (yerel API)
 
 `config/secrets.example.h` dosyasını `config/secrets.h` olarak kopyalayıp SSID ve
 parolayı yalnız kendi bilgisayarınızda girin (dosya `.gitignore` kapsamındadır).
@@ -163,26 +201,27 @@ Telefon aynı ağdayken seri portta yazılan adresi açın: `http://CIHAZ_IP/api
 Kimlik doğrulama ve TLS yoktur; yalnız güvenilen yerel ağda gösterim içindir.
 Ürünün asıl haberleşmesi MQTT olacaktır (Hafta 3 ekip kararı).
 
-## 6. Proje yapısı
+## 7. Proje yapısı
 
 | Konum | Sorumluluk |
 |---|---|
 | `src/main.cpp` | Derin uyku döngüsü (ve Wi-Fi demo döngüsü) |
 | `src/SensorService.*` | AHT20/BMP280 okuma, MQ-135 ısıtma + okuma, örnek veri |
 | `src/DisplayService.*` | OLED ve açık kalma süresi |
+| `src/MqttService.*` | Wi-Fi + MQTT ile tek mesaj gönderme (QoS 1, PUBACK bekleme), cihaz kimliği |
 | `src/NetworkService.*` | Yalnız Wi-Fi demo: yerel HTTP API |
 | `lib/SmartBoxCore/src/SmartBoxCore.*` | Veri doğrulama, "art arda N ölçüm" kuralı, histerezis, durumlar, RTC'ye kaydetme |
 | `lib/SmartBoxCore/src/Telemetry.cpp` | Sabit tamponla JSON üretimi |
-| `config/` | Sınırlar, süreler, pinler, yerel Wi-Fi bilgileri |
+| `config/` | Sınırlar, süreler, pinler; `secrets.h` = yerel Wi-Fi ve broker bilgileri (git'e girmez) |
 | `test/native/`, `tools/` | Bilgisayar testleri ve senaryo aracı |
 | `docs/` | Bağlantılar, mimari, JSON biçimi, doğrulama |
 
-## 7. Doğrulama ve sonraki adımlar
+## 8. Doğrulama ve sonraki adımlar
 
 Çalıştırılan kontroller `docs/VALIDATION.md` içindedir (37/37 test, 3/3 ESP32
 derlemesi). Derleme başarısı gerçek donanım testi değildir. İlk masa denemesi
 sırası: USB ile ESP32 (`esp32-sim`) → AHT20/BMP280 → OLED → batarya ve MQ-135
 (ayrı besleme incelemesiyle).
 
-Sonraki adımlar: MQTT gönderimi (backend ekibiyle topic ve JSON biçimi), gerçek
+Sonraki adımlar: uzak broker ile uçtan uca test (ESP32 → broker → REST API → uygulama), gerçek
 kartta akım ölçümü ve pil ömrü hesabı, MQ-135 kararlılık deneyi.

@@ -1,6 +1,7 @@
 #include "SmartBoxCore.h"
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 
 namespace smartbox {
 namespace {
@@ -34,10 +35,34 @@ private:
 };
 } // namespace
 
-bool writeTelemetry(const Monitor& monitor, uint32_t now, char* output, size_t capacity) {
+bool validDeviceId(const char* id) {
+    if (id == nullptr) { return false; }
+    size_t length = 0;
+    for (const char* c = id; *c != '\0'; ++c) {
+        const bool allowed = (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') ||
+                             (*c >= '0' && *c <= '9') || *c == '_' || *c == '-';
+        if (!allowed || ++length > 64U) { return false; }
+    }
+    return length >= 1U;
+}
+
+namespace {
+bool validTrigger(const char* t) {
+    return t != nullptr && (std::strcmp(t, "timer") == 0 || std::strcmp(t, "button") == 0);
+}
+
+// Shared body: info == nullptr -> old format (USB serial / simulator), otherwise MQTT format.
+bool writeJson(const Monitor& monitor, uint32_t now, const MessageInfo* info, char* output, size_t capacity) {
     Writer w(output, capacity);
     const Sample& s = monitor.sample();
     w.add("{\"schema_version\":\"1.0\",\"firmware_version\":\"%s\",", kFirmwareVersion);
+    if (info != nullptr) {
+        if (!validDeviceId(info->deviceId) || !validTrigger(info->trigger)) {
+            if (output != nullptr && capacity > 0U) { output[0] = '\0'; }
+            return false;
+        }
+        w.add("\"device_id\":\"%s\",\"trigger\":\"%s\",", info->deviceId, info->trigger);
+    }
     w.add("\"simulated\":%s,\"uptime_ms\":%lu,\"sequence\":%lu,",
           s.simulated ? "true" : "false", static_cast<unsigned long>(now),
           static_cast<unsigned long>(s.sequence));
@@ -54,5 +79,14 @@ bool writeTelemetry(const Monitor& monitor, uint32_t now, char* output, size_t c
     else { w.add("null"); }
     w.add(",\"unit\":\"adc_count\"},\"assessment\":\"storage_conditions_only\",\"food_safety_verified\":false}");
     return w.ok();
+}
+} // namespace
+
+bool writeTelemetry(const Monitor& monitor, uint32_t now, char* output, size_t capacity) {
+    return writeJson(monitor, now, nullptr, output, capacity);
+}
+
+bool writeTelemetry(const Monitor& monitor, uint32_t now, const MessageInfo& info, char* output, size_t capacity) {
+    return writeJson(monitor, now, &info, output, capacity);
 }
 } // namespace smartbox

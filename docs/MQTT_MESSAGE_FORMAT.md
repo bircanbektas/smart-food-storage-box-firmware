@@ -1,25 +1,24 @@
-# P11 Smart Box – Device → Backend Message Format (draft v0.1)
+# P11 Smart Box – Device → Backend Message Format (draft v0.2)
 
-**From:** Embedded team (Bircan Bektaş, Muhammet Egehan Kırmızı) · **For:** Backend team (Muhammed Umut Varol, Selahattin Mert Erden) · **Date:** 01.12.2026
-**Status:** draft for discussion – nothing here is final until we agree.
+**From:** Backend team (Muhammed Umut Varol, Selahattin Mert Erden) · **For:** Firmware team (Bircan Bektaş, Muhammet Egehan Kırmızı) · **Date:** 01.12.2026
+
+**Status:** Locally tested with a simulated MQTT message. Firmware confirmation and the real ESP32 test are pending.
 
 ## 1. How the box sends data
 
-- The ESP32-WROOM-32 sleeps and **wakes up every 30 min**. Wi-Fi is on only for a few seconds per wake-up.
-- **One message per wake-up.** The gas sensor (MQ-135) is read only on every 2nd wake-up (every 60 min).
-- **Button press** → the box wakes up at once and takes an extra reading (it can also send it).
-- The box has **no real-time clock**: please add the **time received** on the backend side.
-- The box disconnects normally after each message. The MQTT last will is sent only if the connection breaks unexpectedly, so **"Offline" must come from the 60 min timeout** on the backend (as in your plan).
+Keep the 30-minute timer and the extra reading on button press. The backend records `received_at` in UTC when it accepts a message. The app can show “Last seen” from this time. At 60 minutes without an accepted message, the API reports the box as offline. The backend uses this timeout independently of MQTT Last Will.
 
-## 2. Current JSON (real output of the ESP32, 01.12.2026)
+## 2. JSON for the first MQTT test
 
-Today the box prints this on the USB serial port. The same object will be the MQTT payload.
+Use the existing v0.1 JSON fields and units. Add `device_id` and `trigger`. This is the exact fixture used in the local test.
 
 ```json
 {
   "schema_version": "1.0",
   "firmware_version": "0.2.0-dev",
-  "simulated": false,
+  "device_id": "p11-box-local-demo",
+  "trigger": "timer",
+  "simulated": true,
   "uptime_ms": 2339,
   "sequence": 59,
   "status": "condition_warning",
@@ -29,53 +28,43 @@ Today the box prints this on the USB serial port. The same object will be the MQ
   "humidity_rh": 35.53,
   "pressure_hpa": 1013.54,
   "battery_v": null,
-  "gas": { "state": "raw_only", "raw_adc": 275, "unit": "adc_count" },
+  "gas": {"state": "raw_only", "raw_adc": 275, "unit": "adc_count"},
   "assessment": "storage_conditions_only",
   "food_safety_verified": false
 }
 ```
 
-| Field | Type | Meaning |
-|---|---|---|
-| `schema_version` | string | Version of this format |
-| `firmware_version` | string | Firmware version of the box |
-| `simulated` | bool | `true` = demo data, not a real measurement |
-| `uptime_ms` | number | Time since this wake-up (restarts every wake-up; **not** a clock) |
-| `sequence` | number | Wake-up counter (1, 2, 3 …); resets after a power loss |
-| `status` | string | `monitoring` (all OK), `condition_warning`, `sensor_fault`, `waiting_for_data`, `configuration_fault` |
-| `alarm_mask` | number | Which warning is active: 1 = too cold, 2 = too warm, 4 = too dry, 8 = too humid (can be added, e.g. 10 = warm + humid) |
-| `sample_age_ms` | number | Age of the reading when the message was created |
-| `temperature_c` | number / null | °C, `null` if the sensor failed |
-| `humidity_rh` | number / null | % RH, `null` if the sensor failed |
-| `pressure_hpa` | number / null | hPa (BMP280), `null` if not available |
-| `battery_v` | number / null | Battery voltage in volts; `null` until the battery divider is built (Week 6) |
-| `gas.state` | string | `raw_only` (measured), `not_measured_this_cycle`, `disabled`, `fault` |
-| `gas.raw_adc` | number / null | Raw MQ-135 value 0–4095 (not ppm, not calibrated); `null` if not measured |
-| `assessment`, `food_safety_verified` | – | Reminder that the box does **not** decide if food is safe |
+| Field | Rule for the bench test |
+|---|---|
+| `device_id` | Use a stable box ID of 1–64 letters, digits, underscores or hyphens. Match it to the ID in the topic. |
+| `trigger` | Use `timer` or `button`. |
+| `simulated` | Use `false` for a reading taken by the ESP32. The local fixture uses `true`. |
+| `battery_v` | Send volts or `null` if unavailable. The backend team proposes calculating the approximate percentage after calibration. |
+| `gas` | Keep the object on each cycle. If gas was skipped, use `state: "not_measured_this_cycle"` and `raw_adc: null`. |
+| `status` | Keep the v0.1 statuses. The API marks `sensor_fault` as a sensor error. |
 
-Rules from the box: a warning starts after **2 readings in a row** outside the limits (≈ 30 min) and ends after 2 normal readings. Current limits: 0–8 °C, 20–95 % RH (examples, to be agreed).
+We propose calculating `Fresh / Caution / At risk` in the backend once the team agrees on how it will receive the AI shelf-life estimate. This is outside the first telemetry test.
 
-## 3. Proposal for the MQTT version (please comment)
+## 3. MQTT topics and connection
 
-**New fields**
-- `device_id`: unique ID of the box, e.g. `"p11-box-24A1609C2B3C"` (from the ESP32 MAC address).
-- `trigger`: `"timer"` (regular 30 min reading) or `"button"` (extra reading).
-- `battery_pct`: approximate battery % (from `battery_v`, ±10–15 %) – or should the backend calculate it?
+| Topic | QoS | Retained | Scope |
+|---|---:|---|---|
+| `p11/box/{device_id}/telemetry` | 1 | No | First bench test. Wait for PUBACK before disconnecting. |
+| `p11/box/{device_id}/alert` | 1 | No | Proposed for a later step. |
 
-**Topics**
+The local broker runs on Umut’s Mac at `127.0.0.1:1883`. The remote hostname and box credentials are pending. The planned remote port is `8883` with TLS. Umut will share the hostname, test username and CA details once the remote connection is verified. The password will be shared privately with the firmware contact.
 
-| Topic | QoS | Retained | When |
-|---|---|---|---|
-| `p11/box/{device_id}/telemetry` | 1 | no | every wake-up (JSON above) |
-| `p11/box/{device_id}/alert` | 1 | no | only when `status` changes to `condition_warning` or `sensor_fault` (optional – or the backend derives alerts from telemetry) |
-| `p11/box/{device_id}/cmd` | 1 | yes | backend → box, read at the next wake-up (e.g. "test connection") – later |
+## 4. What we need from the firmware team
 
-**Connection:** TLS (port 8883), one username/password per box, QoS 1 (the box waits for the broker's acknowledgement before sleeping), clean session.
+1. Confirm the telemetry topic and the `device_id` and `trigger` fields.
+2. Once the connection details are available, send one real temperature and humidity reading using the bench board. Share the device ID, approximate send time and whether the broker acknowledged the message.
+3. Umut and Mert will compare the received values with `GET /boxes/{device_id}/latest`. The attached local test result contains an HTTP 200 response for the simulated fixture above.
 
-## 4. What we need from you
+## 5. Firmware status (embedded team, 01.12.2026)
 
-1. Broker address and port (and the CA certificate if it is not a public one).
-2. Username/password for the test box.
-3. Your choice of topic names and JSON fields (changes are easy for us).
-4. Who calculates **Fresh / Caution / At risk** for the app? Our proposal: the backend, from `status` + the AI shelf-life estimate. The app also needs a **"Sensor error"** state (`status = sensor_fault`).
-5. A real ESP32 → broker → API test: tell us when the broker is up, we can send from the bench board.
+- Topic, `device_id` and `trigger` confirmed and implemented (firmware step 6, `src/MqttService.*`).
+- `device_id` = `p11-box-` + the ESP32's Wi-Fi MAC address (12 hex digits), e.g. `p11-box-24A1609C2B3C`; stable across resets.
+- QoS 1, not retained, clean session; the box disconnects only after PUBACK, then switches Wi-Fi off.
+- TLS on 8883 with the broker's CA certificate; without a certificate the box uses plain TCP (local test broker on 1883 only).
+- Bench profile `esp32-bench-mqtt` sends one real reading every 60 s. Credentials are kept only in the local `config/secrets.h` (not in git).
+- Waiting for: remote hostname, test username (password privately) and CA certificate / broker service name.

@@ -110,4 +110,15 @@ private:
 Sample simulatedSample(uint32_t now, uint32_t sequence);
 // Fixed-size, allocation-free JSON. Returns false on insufficient capacity.
 bool writeTelemetry(const Monitor& monitor, uint32_t now, char* output, size_t capacity);
+
+// MQTT message (backend format v0.2, 01.12.2026): the same JSON plus the box ID and
+// why the box woke up. trigger = "timer" (regular 30 min reading) or "button".
+struct MessageInfo {
+    const char* deviceId; // 1-64 characters: letters, digits, '_' or '-'
+    const char* trigger;  // "timer" or "button"
+};
+// Backend rule for device_id: 1-64 letters, digits, underscores or hyphens.
+bool validDeviceId(const char* id);
+// Returns false (and an empty string) if the buffer is too small or the info is invalid.
+bool writeTelemetry(const Monitor& monitor, uint32_t now, const MessageInfo& info, char* output, size_t capacity);
 } // namespace smartbox
