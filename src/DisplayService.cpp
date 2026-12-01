@@ -2,6 +2,32 @@
 #include "AppConfig.h"
 #include <Arduino.h>
 
+#if SMARTBOX_OLED
+namespace {
+// Turns the monitor status into short words a user understands (max. 21 characters).
+const char* statusText(const smartbox::Monitor& monitor) {
+    switch (monitor.status()) {
+    case smartbox::Status::Monitoring: return "Status: OK";
+    case smartbox::Status::SensorFault: return "! SENSOR ERROR";
+    case smartbox::Status::WaitingForData: return "Starting...";
+    case smartbox::Status::ConfigurationFault: return "! SETTINGS ERROR";
+    case smartbox::Status::Warning: break;
+    }
+    const uint8_t a = monitor.alarms();
+    const bool warm = a & smartbox::TemperatureHigh, cold = a & smartbox::TemperatureLow;
+    const bool humid = a & smartbox::HumidityHigh, dry = a & smartbox::HumidityLow;
+    if ((warm || cold) && (humid || dry)) {
+        if (warm) { return humid ? "! TOO WARM + HUMID" : "! TOO WARM + DRY"; }
+        return humid ? "! TOO COLD + HUMID" : "! TOO COLD + DRY";
+    }
+    if (warm) { return "! TOO WARM"; }
+    if (cold) { return "! TOO COLD"; }
+    if (humid) { return "! TOO HUMID"; }
+    return "! TOO DRY";
+}
+} // namespace
+#endif
+
 void DisplayService::begin(uint32_t now) {
 #if SMARTBOX_OLED
     // Shared Wire bus is configured once by main.cpp.
@@ -51,20 +77,38 @@ void DisplayService::tick(const smartbox::Monitor& monitor, uint32_t now) {
     if (!smartbox::due(now, renderedAtMs_, 1000U)) { return; }
     renderedAtMs_ = now;
     const auto& s = monitor.sample();
+    char line[24];
     display_.clearDisplay();
+
+    // Line 1 (big text, 16 px high): temperature and humidity, e.g. "21.5C  41%"
+    display_.setTextSize(2);
     display_.setCursor(0, 0);
-    display_.println(s.simulated ? "SmartBox v0.2 DEMO" : "SmartBox v0.2");
-    display_.println(smartbox::statusName(monitor.status()));
-    display_.print("T:");
-    if (smartbox::validTemperature(s.temperatureC)) { display_.print(s.temperatureC.value, 1); }
-    else { display_.print("--"); }
-    display_.print("C H:");
-    if (smartbox::validHumidity(s.humidityRh)) { display_.print(s.humidityRh.value, 0); }
-    else { display_.print("--"); }
-    display_.println("%");
-    display_.print("Gas:"); display_.println(smartbox::gasStateName(s.gasState));
-    display_.print("Alarm mask:"); display_.println(monitor.alarms());
-    display_.println("Storage monitor");
+    const bool tOk = smartbox::validTemperature(s.temperatureC);
+    const bool hOk = smartbox::validHumidity(s.humidityRh);
+    if (tOk) { snprintf(line, sizeof(line), "%.1fC", static_cast<double>(s.temperatureC.value)); }
+    else { snprintf(line, sizeof(line), "--.-C"); }
+    display_.print(line);
+    if (hOk) { snprintf(line, sizeof(line), "%3.0f%%", static_cast<double>(s.humidityRh.value)); }
+    else { snprintf(line, sizeof(line), " --%%"); }
+    display_.setCursor(display_.width() - 12 * static_cast<int>(strlen(line)), 0); // right-aligned
+    display_.print(line);
+
+    // Line 2 (small text): the status in plain words
+    display_.setTextSize(1);
+    display_.setCursor(0, 16);
+    display_.print(statusText(monitor));
+
+    // Line 3 (small text): gas sensor and demo marker
+    display_.setCursor(0, 24);
+    switch (s.gasState) {
+    case smartbox::GasState::RawOnly: snprintf(line, sizeof(line), "Gas: %u", static_cast<unsigned>(s.gasAdc)); break;
+    case smartbox::GasState::Skipped: snprintf(line, sizeof(line), "Gas: -"); break;       // measured every 2nd wake-up
+    case smartbox::GasState::Warming: snprintf(line, sizeof(line), "Gas: warming"); break;
+    case smartbox::GasState::Fault: snprintf(line, sizeof(line), "Gas: error"); break;
+    case smartbox::GasState::Disabled: default: snprintf(line, sizeof(line), "Gas: off"); break;
+    }
+    display_.print(line);
+    if (s.simulated) { display_.setCursor(display_.width() - 6 * 4, 24); display_.print("DEMO"); }
     display_.display();
 #else
     (void)monitor; (void)now;

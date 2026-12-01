@@ -41,6 +41,10 @@ inline constexpr int kMqHeaterEnable = 25; // active-HIGH external heater switch
 
 namespace device {
 inline constexpr uint8_t kOledAddress = 0x3C;
+// Display used on the bench: 0.91" SSD1306 = 128 x 32 pixels.
+// (A 0.96" SSD1306 is 128 x 64: change kOledHeight to 64.)
+inline constexpr int kOledWidth = 128;
+inline constexpr int kOledHeight = 32;
 inline constexpr uint8_t kAhtAddress = 0x38;
 inline constexpr uint8_t kBmpPrimaryAddress = 0x76;
 inline constexpr uint8_t kBmpAlternateAddress = 0x77;

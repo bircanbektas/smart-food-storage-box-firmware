@@ -13,7 +13,7 @@ public:
     bool ready() const; // true if an OLED was found
 private:
 #if SMARTBOX_OLED
-    Adafruit_SSD1306 display_{128, 64, &Wire, -1};
+    Adafruit_SSD1306 display_{device::kOledWidth, device::kOledHeight, &Wire, -1};
     bool ready_ = false;
     bool visible_ = false;
     uint32_t shownAtMs_ = 0;

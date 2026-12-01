@@ -20,11 +20,26 @@ USB-UART çipi, 30/38 pin dizilimi ve kart üzerindeki güç regülatörü doğr
 |---|---|
 | AHT20 | `0x38` |
 | BMP280 | Önce `0x76`, ardından `0x77` denenir |
-| SSD1306 OLED | `0x3C`; satın alınan ekrana göre teyit edilmeli |
+| SSD1306 OLED | `0x3C` (masa testinde doğrulandı) |
 
 I2C hattının pull-up direnci 3,3 V'a bağlı olmalıdır. Modülün üzerinde 5 V'a bağlı
 pull-up varsa ESP32'ye doğrudan bağlanmamalıdır. AHT20/BMP280 birleşik kartın
 gerçekten bu iki sensörü içerdiği ve modül besleme/giriş seviyeleri kontrol edilir.
+
+### OLED (masa testi, 01.12.2026)
+
+Kullanılan ekran **0,91" SSD1306, 128 × 32 piksel**tir (BOM'da 0,96" / 128 × 64 yazıyor;
+BOM düzeltilmeli). Ekran boyutu `config/DeviceConfig.h` içindeki `kOledWidth` /
+`kOledHeight` ile ayarlanır.
+
+- Bu modül **3,3 V ile beslendiğinde görüntü vermedi**: çip I2C komutlarını kabul etti
+  (SDA/SCL pull-up'ları üzerinden kısmen beslenen "hayalet besleme"), ama panel yanmadı
+  ve hat zaman zaman bozuldu. **VCC → VIN (5 V)** ile besleyince ekran çalıştı.
+- 5 V ile beslemeden önce güvenlik kontrolü yapıldı: SDA/SCL ESP32'den ayrıyken,
+  modül 5 V ile beslenip modülün SDA ve SCL pinlerinde gerilim ölçüldü; 3,3 V'u
+  geçmediği için (pull-up'lar modülün kendi 3,3 V regülatörüne bağlı) SDA → GPIO21,
+  SCL → GPIO22 bağlandı. **Farklı bir OLED modülünde bu ölçüm tekrarlanmalıdır;**
+  5 V'a yakın çıkarsa seviye dönüştürücü gerekir.
 
 ## MQ135 kolu (varsayılan kapalı)
 

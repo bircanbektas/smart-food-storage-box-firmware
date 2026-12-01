@@ -34,3 +34,28 @@ Confirmed on hardware:
 - All JSON lines were valid.
 
 Not tested yet: real sensors, OLED, MQ-135, battery measurement, current consumption.
+
+## Bench test with real sensors and OLED (`esp32-bench`, same day)
+
+| Item | Result |
+|---|---|
+| AHT20 + BMP280 (3V3, GPIO21/22) | Real readings every ~10 s: ~21.5 °C, ~37–43 %RH, ~1013.8 hPa; values stable and plausible |
+| Warning rule on hardware | 1st reading `monitoring`, 2nd reading `condition_warning` / "! TOO WARM" (room ~22 °C > 8 °C limit) |
+| OLED 0.91" SSD1306 128x32 (VIN 5 V) | New user-friendly layout shown for ~10 s after each measurement: big "21.6C 37%", "Status: OK" / "! TOO WARM", "Gas: off" — confirmed by the team |
+| Missing OLED | Detected by the address probe; the cycle no longer waits 10 s |
+
+### Problems found and solved
+
+1. **Charge-only USB cable** → no COM port ("device descriptor request failed"). Fixed with a data cable.
+2. **CP2102 driver missing** → installed (Silicon Labs CP210x).
+3. **Firmware hang:** the Adafruit AHTX0 library waits forever when the sensor does not
+   answer, so the board never went to sleep. Fixed with our own AHT20 driver with bounded
+   waits and CRC check (`src/Aht20.*`) + I2C bus recovery before `Wire.begin()`.
+4. **Intermittent I2C errors** ("Error 263", NACKs): diagnosed step by step with small test
+   programs (scan, line levels, read types, speeds). Root cause: the OLED had **no supply
+   voltage** and was partly powered through the I2C pull-ups ("phantom powering"), which
+   disturbed the bus. After the OLED got its supply, all three devices answered reliably.
+5. **OLED dark at 3.3 V:** the module only lit up with VCC = 5 V (VIN). SDA/SCL were measured
+   (≤ 3.3 V) before connecting them to the ESP32.
+6. **Wrong display size:** the bench OLED is 0.91" (128x32), not 0.96" (128x64) as in the BOM;
+   size is now a setting in `DeviceConfig.h`.

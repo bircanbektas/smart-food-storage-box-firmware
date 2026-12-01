@@ -108,5 +108,13 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
   On the board: real readings every ~10 s; with no answer at 0x3C the cycle no
   longer waits for the display.
 
+### User-friendly OLED for the 0.91" display (01.12.2026)
+- Display size is a setting (`kOledWidth`, `kOledHeight`); bench display = 0.91" 128x32.
+- New layout: line 1 big temperature and humidity ("21.6C  37%"), line 2 status in
+  plain words ("Status: OK", "! TOO WARM", "! TOO WARM + HUMID", "! SENSOR ERROR"),
+  line 3 gas ("Gas: off / - / 812 / error") and "DEMO" for simulated data.
+- Bench: the OLED only worked with VCC = 5 V (VIN); without supply it disturbed the I2C bus
+  (phantom powering). Details in `docs/HARDWARE.md` and `validation/hardware-test-2026-12-01.md`.
+
 ### Next steps
 6. MQTT publishing (when the backend team's broker is ready).
