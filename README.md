@@ -25,7 +25,11 @@ uyan (30 dk'da bir) → sıcaklık/nem/basınç oku → (her 2. uyanışta) MQ-1
   Uyarı, değer histerezis payı kadar geri dönüp **üst üste 2 normal ölçüm** alınınca kalkar.
 - **Sensör hatası:** sıcaklık/nem okunamazsa `sensor_fault` gösterilir; sahte değer
   üretilmez, açık bir uyarı da sensör koptu diye kapanmaz.
-- **Buton yoktur** (Hafta 4 ekip kararı). Ekran her ölçümden sonra kendiliğinden açılır.
+- **Buton (GPIO33):** Hafta 4'te kaldırılmış, 01.12.2026'da ekip kararıyla geri gelmiştir.
+  Butona basınca kart uykudan hemen uyanır, ölçüm yapar ve değerleri OLED'de ~10 s
+  gösterir. Bu ek ölçüm "art arda 2 ölçüm" sayımına girmez; ardından kart 30 dk
+  düzenini bozmadan yalnızca kalan süre kadar uyur. Ekran yalnızca butona basınca açılır
+  (pil tasarrufu). Butonsuz derleme için `SMARTBOX_BUTTON=0`: ekran her ölçümden sonra açılır.
 - **Gönderim:** şimdilik USB seri porta JSON satırı yazılır. MQTT (backend ekibinin
   broker'ı) sonraki adımda eklenecektir.
 

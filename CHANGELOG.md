@@ -131,5 +131,10 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - The team decided in Week 4 not to use a button; this is a bench option until the team
   confirms or rejects it.
 
+### Button is back (team decision, 01.12.2026)
+- `SMARTBOX_BUTTON` is now **1 by default** in all profiles; README, HARDWARE (pin table)
+  and ARCHITECTURE updated. BOM needs a button line again.
+- Heater switch and battery measurement: planned for next week (Week 6).
+
 ### Next steps
 6. MQTT publishing (when the backend team's broker is ready).

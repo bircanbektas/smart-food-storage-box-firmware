@@ -24,6 +24,11 @@ flowchart TD
     J --> A
 ```
 
+**Buton (GPIO33):** butona basmak kartı uykudan hemen uyandırır (ext0). Bu "anlık kontrol"
+sensörleri okur ve OLED'de ~10 s gösterir; uyarı sayaçlarını değiştirmez, gazı ısıtmaz.
+Ardından kart yalnızca dönemin kalan süresi kadar uyur (`nextScheduledUs`, RTC belleği),
+böylece 30 dk düzeni bozulmaz. Ekran yalnızca butona basınca açılır.
+
 Derin uykuda normal RAM silinir ve kart uyanınca `setup()` baştan çalışır; `loop()`
 bu profillerde hiç çalışmaz. Uykudan uykuya taşınması gereken iki bilgi RTC
 belleğindedir (`RTC_DATA_ATTR`):

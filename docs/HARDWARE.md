@@ -12,6 +12,7 @@ USB-UART çipi, 30/38 pin dizilimi ve kart üzerindeki güç regülatörü doğr
 | I2C SDA | 21 | AHT20, BMP280 ve OLED ortak veri hattı |
 | I2C SCL | 22 | Ortak saat; 100 kHz |
 | MQ135 AO | 34 | ADC1, yalnız giriş; aşağıdaki bölücü üzerinden |
+| Buton | 33 | Butonun bir bacağı GPIO33, diğeri GND; dahili/RTC pull-up; derin uykudan uyandırır |
 | Batarya ölçümü | 35 | ADC1, yalnız giriş; 220k (üst) / 120k (alt) bölücü üzerinden |
 | MQ135 ısıtıcı anahtarı | 25 | 3,3 V mantıkla sürülen harici anahtarın girişi; harici pull-down şart |
 | GND | GND | Beslemeler/modüller ortak referans |
@@ -102,7 +103,7 @@ kapak contası ve gıdaya temas uygunluğu yazılımdan bağımsızdır.
 
 ## BOM'daki açık noktalar
 
-Buton Hafta 4'te kaldırıldı; BOM'a eklenmesi gerekmez. Şarj/boost, koruma, ısıtıcı
+Buton Hafta 4'te kaldırılmış, 01.12.2026'da geri gelmiştir (GPIO33); BOM'a buton satırı eklenmelidir. Şarj/boost, koruma, ısıtıcı
 anahtarı ve ekranın kesin modülü belirlenmeli. LED ve buzzer isteğe bağlı olduğundan
 v0.2'de sürülmüyor. Vakum pompası kapsamdan çıkarıldı. BMP280 basıncı kaydedilir,
 fakat uyarı kararına dahil edilmez.
