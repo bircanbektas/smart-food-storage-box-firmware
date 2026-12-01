@@ -19,6 +19,9 @@
 #ifndef SMARTBOX_BATTERY_ADC
 #define SMARTBOX_BATTERY_ADC 0
 #endif
+#ifndef SMARTBOX_BENCH
+#define SMARTBOX_BENCH 0 // 1 = bench test: real sensors, but sleep only 10 s
+#endif
 
 #if SMARTBOX_MQ135 && !SMARTBOX_MQ_WIRING_CONFIRMED
 #error "Confirm MQ135 AO divider, 5V heater supply and dedicated load switch first"

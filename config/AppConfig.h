@@ -17,8 +17,8 @@ inline constexpr smartbox::Limits kLimits{
 inline constexpr uint32_t kWakeIntervalMinutes = 30U; // wake up, measure, send, sleep
 inline constexpr uint32_t kGasEveryNthWake = 2U;      // MQ-135 every 2nd wake = every 60 min
 inline constexpr uint32_t kScreenOnMs = 10000U;       // OLED shows values ~10 s after each measurement
-#if SMARTBOX_SIMULATION
-// Simulation: sleep only 10 s so the cycle can be watched on the serial monitor.
+#if SMARTBOX_SIMULATION || SMARTBOX_BENCH
+// Simulation / bench test: sleep only 10 s so the cycle can be watched on the serial monitor.
 inline constexpr uint32_t kSleepSeconds = 10U;
 #else
 inline constexpr uint32_t kSleepSeconds = kWakeIntervalMinutes * 60U;

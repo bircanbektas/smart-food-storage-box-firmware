@@ -78,5 +78,11 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - Team choice: battery (+) → 220 kΩ → GPIO35 → 120 kΩ → GND. `kBatteryDividerRatio`
   changed from 3.2 (220k/100k) to (220 + 120) / 120 = 2.833; HARDWARE.md updated.
 
+### First hardware test (01.12.2026)
+- `esp32-sim` uploaded to a real ESP32-WROOM-32 DevKit (CP2102, COM5): the deep-sleep
+  cycle, the RTC wake-up counter, the alarm state over deep sleep and the gas
+  schedule all behaved as designed (`validation/hardware-test-2026-12-01.md`).
+- New profile `esp32-bench`: real sensors and OLED, but 10 s sleep (`SMARTBOX_BENCH`).
+
 ### Next steps
 6. MQTT publishing (when the backend team's broker is ready).
