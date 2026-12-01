@@ -59,3 +59,22 @@ Not tested yet: real sensors, OLED, MQ-135, battery measurement, current consump
    (3.26 V, pull-ups on the module's own 3.3 V regulator) before connecting them to the ESP32.
 6. **Wrong display size:** the bench OLED is 0.91" (128x32), not 0.96" (128x64) as in the BOM;
    size is now a setting in `DeviceConfig.h`.
+
+## MQ-135 bench test (`esp32-bench-gas`, same day)
+
+Wiring: MQ-135 VCC → VIN (5 V, heater permanently on during the bench test), GND → GND,
+AO → 1:2 voltage divider (two equal resistors) → GPIO34; DO not used. Voltage at GPIO34
+measured with a multimeter: **1.7 V** (limit 3 V) → safe.
+
+| Moment | Raw ADC (0–4095) | Note |
+|---|---:|---|
+| 1st reading after power-up | 1635 | heater just started |
+| 3rd reading | 1570 | value falls while the sensor warms up |
+| clean air after warm-up | ~1440–1470 | baseline |
+| cologne on a tissue ~5 cm away | **2074** (peak, read on the OLED) | **≈ +40 %** response |
+| while the vapour disperses | 1768 → 1577 | returning towards the baseline |
+
+Gas was read only on odd wake-ups and shown as "Gas: <value>" / "Gas: -" on the OLED, as designed.
+Result: sensor, divider, ADC reading, telemetry and display work end to end. The values are raw
+and uncalibrated (new sensor, no > 48 h burn-in yet); they show a clear **relative change**, which
+supports the planned "gas stable / rising" indication against a baseline.
