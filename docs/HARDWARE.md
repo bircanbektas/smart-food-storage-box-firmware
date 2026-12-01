@@ -36,7 +36,7 @@ BOM düzeltilmeli). Ekran boyutu `config/DeviceConfig.h` içindeki `kOledWidth` 
   (SDA/SCL pull-up'ları üzerinden kısmen beslenen "hayalet besleme"), ama panel yanmadı
   ve hat zaman zaman bozuldu. **VCC → VIN (5 V)** ile besleyince ekran çalıştı.
 - 5 V ile beslemeden önce güvenlik kontrolü yapıldı: SDA/SCL ESP32'den ayrıyken,
-  modül 5 V ile beslenip modülün SDA ve SCL pinlerinde gerilim ölçüldü; 3,3 V'u
+  modül 5 V ile beslenip modülün SDA ve SCL pinlerinde gerilim ölçüldü (**3,26 V**); 3,3 V'u
   geçmediği için (pull-up'lar modülün kendi 3,3 V regülatörüne bağlı) SDA → GPIO21,
   SCL → GPIO22 bağlandı. **Farklı bir OLED modülünde bu ölçüm tekrarlanmalıdır;**
   5 V'a yakın çıkarsa seviye dönüştürücü gerekir.

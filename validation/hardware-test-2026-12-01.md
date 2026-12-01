@@ -56,6 +56,6 @@ Not tested yet: real sensors, OLED, MQ-135, battery measurement, current consump
    voltage** and was partly powered through the I2C pull-ups ("phantom powering"), which
    disturbed the bus. After the OLED got its supply, all three devices answered reliably.
 5. **OLED dark at 3.3 V:** the module only lit up with VCC = 5 V (VIN). SDA/SCL were measured
-   (≤ 3.3 V) before connecting them to the ESP32.
+   (3.26 V, pull-ups on the module's own 3.3 V regulator) before connecting them to the ESP32.
 6. **Wrong display size:** the bench OLED is 0.91" (128x32), not 0.96" (128x64) as in the BOM;
    size is now a setting in `DeviceConfig.h`.

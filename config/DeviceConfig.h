@@ -54,7 +54,10 @@ inline constexpr uint16_t kI2cTimeoutMs = 50U;
 // A new MQ-135 needs a one-time burn-in (> 48 h, Winsen manual) BEFORE use (done on the bench,
 // not in this firmware). Whether 90 s is enough for a stable reading must be
 // checked in the testing phase.
-inline constexpr uint32_t kMqHeatBeforeReadMs = 90UL * 1000UL;
+#ifndef SMARTBOX_MQ_HEAT_MS
+#define SMARTBOX_MQ_HEAT_MS 90000UL // bench profile: heater is always on, so only 2 s
+#endif
+inline constexpr uint32_t kMqHeatBeforeReadMs = SMARTBOX_MQ_HEAT_MS;
 inline constexpr unsigned kAdcSamples = 16;
 // Battery (+) -> 220k -> GPIO35 -> 120k -> GND (team choice, 01.12.2026).
 // Ratio = (220 + 120) / 120 = 2.833. 4.2 V battery -> ~1.48 V at GPIO35.
