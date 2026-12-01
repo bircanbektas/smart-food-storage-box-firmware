@@ -12,7 +12,7 @@ USB-UART çipi, 30/38 pin dizilimi ve kart üzerindeki güç regülatörü doğr
 | I2C SDA | 21 | AHT20, BMP280 ve OLED ortak veri hattı |
 | I2C SCL | 22 | Ortak saat; 100 kHz |
 | MQ135 AO | 34 | ADC1, yalnız giriş; aşağıdaki bölücü üzerinden |
-| Batarya ölçümü | 35 | ADC1, yalnız giriş; 220k/100k bölücü üzerinden |
+| Batarya ölçümü | 35 | ADC1, yalnız giriş; 220k (üst) / 120k (alt) bölücü üzerinden |
 | MQ135 ısıtıcı anahtarı | 25 | 3,3 V mantıkla sürülen harici anahtarın girişi; harici pull-down şart |
 | GND | GND | Beslemeler/modüller ortak referans |
 
@@ -70,8 +70,10 @@ koruması veya yük paylaşımı içermez.
 - ESP32 modülünün mantık/besleme alanı 3,3 V'tur; geliştirme kartının 5 V girişi farklıdır.
 - USB ve harici 5 V'un birlikte bağlanması kartın güç yoluna göre değerlendirilmelidir.
 - Şarj sırasında çalıştırma için power-path/yük paylaşımı desteği modül bazında incelenmeli.
-- Batarya gerilimi ölçümü için 220 kohm üst / 100 kohm alt bölücü öngörülür.
-  GPIO35'e en fazla yaklaşık 1,31 V gelir (4,2 V hücre geriliminde).
+- Batarya gerilimi ölçümü: pilin artı ucu (şarj modülünün B+/BAT+ ucu, boost'un 5 V
+  çıkışı değil) → 220 kohm → GPIO35 → 120 kohm → GND. Oran 2,833; 4,2 V hücrede
+  GPIO35'e yaklaşık 1,48 V gelir, sürekli akım yaklaşık 12 µA. İsteğe bağlı 100 nF
+  kondansatör GPIO35–GND arasına konabilir.
 - Batarya ölçümü varsayılan kapalıdır; devre kurulduktan ve multimetreyle karşılaştırıldıktan sonra açılır.
 
 ## Mekanik yerleşim

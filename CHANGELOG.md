@@ -74,5 +74,9 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - MQ-135 burn-in wording corrected to the manufacturer's "> 48 h".
 - `MANIFEST.sha256` regenerated for the v0.2 files.
 
+### Battery divider values (01.12.2026)
+- Team choice: battery (+) → 220 kΩ → GPIO35 → 120 kΩ → GND. `kBatteryDividerRatio`
+  changed from 3.2 (220k/100k) to (220 + 120) / 120 = 2.833; HARDWARE.md updated.
+
 ### Next steps
 6. MQTT publishing (when the backend team's broker is ready).

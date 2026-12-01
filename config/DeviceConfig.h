@@ -49,6 +49,9 @@ inline constexpr uint16_t kI2cTimeoutMs = 50U;
 // checked in the testing phase.
 inline constexpr uint32_t kMqHeatBeforeReadMs = 90UL * 1000UL;
 inline constexpr unsigned kAdcSamples = 16;
-// VBAT -> 220k -> ADC35 -> 100k -> GND. Verify actual resistor values.
-inline constexpr float kBatteryDividerRatio = 3.2F;
+// Battery (+) -> 220k -> GPIO35 -> 120k -> GND (team choice, 01.12.2026).
+// Ratio = (220 + 120) / 120 = 2.833. 4.2 V battery -> ~1.48 V at GPIO35.
+// If other resistors are used: ratio = (top + bottom) / bottom.
+// Fine-tune by comparing battery_v with a multimeter reading.
+inline constexpr float kBatteryDividerRatio = (220.0F + 120.0F) / 120.0F;
 } // namespace device
