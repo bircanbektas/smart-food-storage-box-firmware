@@ -78,3 +78,8 @@ Gas was read only on odd wake-ups and shown as "Gas: <value>" / "Gas: -" on the 
 Result: sensor, divider, ADC reading, telemetry and display work end to end. The values are raw
 and uncalibrated (new sensor, no > 48 h burn-in yet); they show a clear **relative change**, which
 supports the planned "gas stable / rising" indication against a baseline.
+
+After the tissue was removed the value kept falling to **1135** (below the earlier "baseline" of
+~1450): the new sensor was still warming up and its clean-air value drifts down for hours (reason
+for the > 48 h burn-in). Design consequence: a "gas rising" rule must compare against a **moving
+baseline** (e.g. the average of recent readings), not a fixed number.
