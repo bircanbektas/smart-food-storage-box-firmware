@@ -1,5 +1,6 @@
 #include "SensorService.h"
 #include "AppConfig.h"
+#include "Aht20.h"
 #include <Wire.h>
 #include <cmath>
 
@@ -21,7 +22,7 @@ void SensorService::begin(uint32_t now) {
 #if !SMARTBOX_SIMULATION
 void SensorService::tryInitialize(uint32_t now) {
     lastRetryMs_ = now;
-    if (!ahtReady_) { ahtReady_ = aht_.begin(&Wire, 0, device::kAhtAddress); }
+    if (!ahtReady_) { ahtReady_ = aht20::begin(); } // own driver, bounded waits (see Aht20.cpp)
     if (!bmpReady_) {
         bmpReady_ = bmp_.begin(device::kBmpPrimaryAddress) || bmp_.begin(device::kBmpAlternateAddress);
         if (bmpReady_) {
@@ -46,11 +47,11 @@ smartbox::Sample SensorService::read(uint32_t now, uint32_t sequence) {
     sample.capturedAtMs = now;
     sample.sequence = sequence;
     if (ahtReady_) {
-        sensors_event_t humidity{};
-        sensors_event_t temperature{};
-        const bool ok = aht_.getEvent(&humidity, &temperature);
-        sample.temperatureC = {temperature.temperature, ok};
-        sample.humidityRh = {humidity.relative_humidity, ok};
+        float t = 0.0F;
+        float h = 0.0F;
+        const bool ok = aht20::measure(t, h);
+        sample.temperatureC = {t, ok};
+        sample.humidityRh = {h, ok};
         if (!smartbox::validTemperature(sample.temperatureC) || !smartbox::validHumidity(sample.humidityRh)) {
             ahtReady_ = false; // Retry later, without blocking the main loop forever.
         }

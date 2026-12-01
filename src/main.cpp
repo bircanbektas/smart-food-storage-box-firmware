@@ -31,6 +31,33 @@ NetworkService network; // local HTTP API, only in the Wi-Fi demo profile
 #endif
 smartbox::Monitor monitor{config::kLimits};
 
+// I2C bus recovery: if a sensor was left in the middle of a byte (for example
+// after a reset), it can hold the data line and block the bus. Nine clock
+// pulses and a STOP condition free it. Then a short "warm-up" transfer to each
+// known address, because the first transfer after Wire.begin() sometimes fails
+// (bench test 01.12.2026).
+void startI2c() {
+    pinMode(pins::kSda, INPUT_PULLUP);
+    pinMode(pins::kScl, OUTPUT_OPEN_DRAIN);
+    digitalWrite(pins::kScl, HIGH);
+    delayMicroseconds(10);
+    for (int i = 0; i < 9; ++i) {
+        digitalWrite(pins::kScl, LOW);  delayMicroseconds(10);
+        digitalWrite(pins::kScl, HIGH); delayMicroseconds(10);
+    }
+    pinMode(pins::kSda, OUTPUT_OPEN_DRAIN); // STOP: data line low -> high while clock is high
+    digitalWrite(pins::kSda, LOW);  delayMicroseconds(10);
+    digitalWrite(pins::kSda, HIGH); delayMicroseconds(10);
+    pinMode(pins::kSda, INPUT);
+    pinMode(pins::kScl, INPUT);
+    Wire.begin(pins::kSda, pins::kScl, device::kI2cClockHz);
+    Wire.setTimeOut(device::kI2cTimeoutMs);
+    for (uint8_t address : {device::kAhtAddress, device::kBmpAlternateAddress, device::kBmpPrimaryAddress, device::kOledAddress}) {
+        Wire.beginTransmission(address);
+        Wire.endTransmission(); // result ignored: this transfer only "wakes up" the bus
+    }
+}
+
 // Prints the current reading as one JSON line on the USB serial port.
 void printTelemetry(uint32_t now) {
     char payload[1024];
@@ -74,10 +101,10 @@ void runOneCycle() {
     const bool gasDue = ((wakeCount - 1U) % config::kGasEveryNthWake) == 0U;
     if (gasDue) {
         sensors.readGas(sample);
-    } else {
-        sample.gasState = smartbox::GasState::Skipped;
+    } else if (SMARTBOX_SIMULATION || SMARTBOX_MQ135) {
+        sample.gasState = smartbox::GasState::Skipped;   // gas sensor exists, just not this time
         sample.gasValid = false;
-    }
+    }                                                    // MQ-135 disabled: state stays "disabled"
 
     // 4) Evaluate the reading at the time it was taken (status and alarms).
     //    restore() brings back the counters of the previous wake-ups,
@@ -116,8 +143,7 @@ smartbox::Status previousStatus = smartbox::Status::WaitingForData;
 void setup() {
     Serial.begin(115200);
     Serial.println("# SmartBox 0.2.0-dev - storage conditions prototype");
-    Wire.begin(pins::kSda, pins::kScl, device::kI2cClockHz);
-    Wire.setTimeOut(device::kI2cTimeoutMs);
+    startI2c();
 #if SMARTBOX_WIFI
     sensors.begin(millis());
     screen.begin(millis());

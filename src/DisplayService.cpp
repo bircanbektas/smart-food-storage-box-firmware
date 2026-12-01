@@ -5,6 +5,11 @@
 void DisplayService::begin(uint32_t now) {
 #if SMARTBOX_OLED
     // Shared Wire bus is configured once by main.cpp.
+    // Adafruit_SSD1306::begin() returns true even when no display is connected,
+    // so we first check that something answers at the OLED address. Without this
+    // the firmware stayed awake 10 s for a missing display (bench test 01.12.2026).
+    Wire.beginTransmission(device::kOledAddress);
+    if (Wire.endTransmission() != 0) { ready_ = false; Serial.println("# OLED not found; serial telemetry continues"); return; }
     ready_ = display_.begin(SSD1306_SWITCHCAPVCC, device::kOledAddress, false, false);
     if (!ready_) { Serial.println("# OLED unavailable; serial telemetry continues"); return; }
     display_.clearDisplay();

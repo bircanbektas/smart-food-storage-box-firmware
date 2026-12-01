@@ -84,5 +84,29 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
   schedule all behaved as designed (`validation/hardware-test-2026-12-01.md`).
 - New profile `esp32-bench`: real sensors and OLED, but 10 s sleep (`SMARTBOX_BENCH`).
 
+### Bench test with real sensors + robustness fixes (01.12.2026)
+- First real readings (AHT20 + BMP280, `esp32-bench`): ~22 °C, ~40 %RH, ~1014 hPa;
+  the "2 readings in a row" rule raised the high-temperature warning (room > 8 °C).
+- Problem found: I2C transfers sometimes failed (Arduino-ESP32 "Error 263" timeouts,
+  first transfer after `Wire.begin()` NACKed) and the Adafruit AHTX0 library then
+  waited **forever** in `while (getStatus() & BUSY)`, so the board never slept.
+  Diagnosis with small test programs: lines idle high, devices at 0x38/0x77/0x3C,
+  status/calibration reads OK, failures mostly right after a data write; after the
+  wiring was re-checked the hardware I2C driver worked. A loosely connected module
+  on the bus is the most likely cause; the firmware must survive it anyway.
+- New `src/Aht20.*`: own AHT20 driver (datasheet sequence, 0xBE init if not
+  calibrated, 80 ms measurement, max. 5 busy polls, CRC-8 check). Every wait is
+  bounded; on failure the reading is marked invalid -> `sensor_fault`, then sleep.
+  Adafruit AHTX0 (and its SH110X dependency) removed from `lib_deps`.
+- `main.cpp`: `startI2c()` = bus recovery (9 SCL pulses + STOP) before
+  `Wire.begin()`, then one warm-up transfer to each known address.
+- `DisplayService`: the OLED address is probed first, because
+  `Adafruit_SSD1306::begin()` reports success even without a display (the board
+  stayed awake 10 s for a missing OLED).
+- MQ-135 disabled in the build: gas state is now `disabled` on every wake-up.
+- Builds: esp32-sim, esp32-hardware, esp32-bench, esp32-wifi-demo SUCCESS, no warnings.
+  On the board: real readings every ~10 s; with no answer at 0x3C the cycle no
+  longer waits for the display.
+
 ### Next steps
 6. MQTT publishing (when the backend team's broker is ready).

@@ -3,7 +3,6 @@
 #include <SmartBoxCore.h>
 #include "DeviceConfig.h"
 #if !SMARTBOX_SIMULATION
-#include <Adafruit_AHTX0.h>
 #include <Adafruit_BMP280.h>
 #endif
 
@@ -16,7 +15,6 @@ public:
 private:
 #if !SMARTBOX_SIMULATION
     void tryInitialize(uint32_t now);
-    Adafruit_AHTX0 aht_;
     Adafruit_BMP280 bmp_;
     bool ahtReady_ = false;
     bool bmpReady_ = false;
