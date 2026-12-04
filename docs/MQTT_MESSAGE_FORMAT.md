@@ -1,8 +1,8 @@
-# P11 Smart Box – Device → Backend Message Format (draft v0.2)
+# P11 Smart Box – Device → Backend Message Format (v0.2)
 
-**From:** Backend team (Muhammed Umut Varol, Selahattin Mert Erden) · **For:** Firmware team (Bircan Bektaş, Muhammet Egehan Kırmızı) · **Date:** 01.12.2026
+**From:** Backend team (Muhammed Umut Varol, Selahattin Mert Erden) · **For:** Firmware team (Bircan Bektaş, Muhammet Egehan Kırmızı) · **Updated:** 04.12.2026
 
-**Status:** Locally tested with a simulated MQTT message. Firmware confirmation and the real ESP32 test are pending.
+**Status:** The firmware team confirmed the v0.2 telemetry contract and reported implementing it. The remote EMQX broker passed a TLS test with a simulated MQTT message. The real ESP32 test is pending.
 
 ## 1. How the box sends data
 
@@ -36,10 +36,10 @@ Use the existing v0.1 JSON fields and units. Add `device_id` and `trigger`. This
 
 | Field | Rule for the bench test |
 |---|---|
-| `device_id` | Use a stable box ID of 1–64 letters, digits, underscores or hyphens. Match it to the ID in the topic. |
+| `device_id` | Firmware generates a stable ID from the ESP32 MAC address, for example `p11-box-24A1609C2B3C`. The ID in the JSON and topic must match. |
 | `trigger` | Use `timer` or `button`. |
 | `simulated` | Use `false` for a reading taken by the ESP32. The local fixture uses `true`. |
-| `battery_v` | Send volts or `null` if unavailable. The backend team proposes calculating the approximate percentage after calibration. |
+| `battery_v` | Send volts or `null` if unavailable. The backend will calculate the approximate percentage after calibration. |
 | `gas` | Keep the object on each cycle. If gas was skipped, use `state: "not_measured_this_cycle"` and `raw_adc: null`. |
 | `status` | Keep the v0.1 statuses. The API marks `sensor_fault` as a sensor error. |
 
@@ -52,19 +52,21 @@ We propose calculating `Fresh / Caution / At risk` in the backend once the team 
 | `p11/box/{device_id}/telemetry` | 1 | No | First bench test. Wait for PUBACK before disconnecting. |
 | `p11/box/{device_id}/alert` | 1 | No | Proposed for a later step. |
 
-The local broker runs on Umut’s Mac at `127.0.0.1:1883`. The remote hostname and box credentials are pending. The planned remote port is `8883` with TLS. Umut will share the hostname, test username and CA details once the remote connection is verified. The password will be shared privately with the firmware contact.
+For the phone-hotspot test, use `[broker address from Umut]:8883` with TLS and the supplied CA file. The firmware username is `[user from Umut]`. See `P11-Firmware-Connection.md` for the connection settings. Umut shares the password separately with the firmware contact.
 
 ## 4. What we need from the firmware team
 
-1. Confirm the telemetry topic and the `device_id` and `trigger` fields.
-2. Once the connection details are available, send one real temperature and humidity reading using the bench board. Share the device ID, approximate send time and whether the broker acknowledged the message.
-3. Umut and Mert will compare the received values with `GET /boxes/{device_id}/latest`. The attached local test result contains an HTTP 200 response for the simulated fixture above.
+1. Once Umut shares the connection details and Mert confirms the backend is subscribed, connect the bench board to the phone hotspot and send one real temperature and humidity reading with `simulated: false`.
+2. Share the device ID, approximate send time and whether the broker sent PUBACK.
+3. Umut and Mert will compare the MQTT values with `GET /boxes/{device_id}/latest`. A passing API response is HTTP 200 with the same device ID, temperature and humidity, and `simulated: false`.
 
-## 5. Firmware status (embedded team, 01.12.2026)
+## 5. Firmware status (embedded team)
 
-- Topic, `device_id` and `trigger` confirmed and implemented (firmware step 6, `src/MqttService.*`).
-- `device_id` = `p11-box-` + the ESP32's Wi-Fi MAC address (12 hex digits), e.g. `p11-box-24A1609C2B3C`; stable across resets.
-- QoS 1, not retained, clean session; the box disconnects only after PUBACK, then switches Wi-Fi off.
-- TLS on 8883 with the broker's CA certificate; without a certificate the box uses plain TCP (local test broker on 1883 only).
-- Bench profile `esp32-bench-mqtt` sends one real reading every 60 s. Credentials are kept only in the local `config/secrets.h` (not in git).
-- Waiting for: remote hostname, test username (password privately) and CA certificate / broker service name.
+- 01.12.2026: topic, `device_id` and `trigger` implemented (firmware step 6, `src/MqttService.*`).
+  `device_id` = `p11-box-` + the ESP32's Wi-Fi MAC address; QoS 1, not retained, clean session;
+  the box disconnects only after PUBACK, then switches Wi-Fi off. TLS with the broker's CA and
+  hostname verification.
+- 04.12.2026: connection details received (EMQX Cloud Serverless, port 8883, user `[user from Umut]`).
+  Pre-check from a PC (connect only, no publish): TLS 1.3 verified with the supplied CA,
+  CONNACK 0 (accepted). Credentials are kept only in the local `config/secrets.h` (not in git).
+- Next: real ESP32 reading over the phone hotspot (`esp32-bench-mqtt`) once Mert confirms the backend is listening.
