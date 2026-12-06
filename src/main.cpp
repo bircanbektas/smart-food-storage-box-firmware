@@ -223,7 +223,7 @@ smartbox::Status previousStatus = smartbox::Status::WaitingForData;
 
 void setup() {
     Serial.begin(115200);
-    Serial.println("# SmartBox 0.2.0-dev - storage conditions prototype");
+    Serial.printf("# SmartBox %s - storage conditions prototype\n", smartbox::kFirmwareVersion);
     startI2c();
 #if SMARTBOX_WIFI
     sensors.begin(millis());

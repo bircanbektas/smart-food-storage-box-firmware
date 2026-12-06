@@ -27,7 +27,13 @@ bool validLimits(const Limits& l) {
            2.0F * l.humidityHysteresisRh < l.humidityHighRh - l.humidityLowRh &&
            l.readingsToRaise >= 1U && l.readingsToRaise <= 100U &&
            l.readingsToClear >= 1U && l.readingsToClear <= 100U &&
-           l.staleAfterMs > 0 && l.staleAfterMs < kHalfTimerRange;
+           l.staleAfterMs > 0 && l.staleAfterMs < kHalfTimerRange &&
+           std::isfinite(l.gasRiseRatio) && std::isfinite(l.gasClearRatio) &&
+           std::isfinite(l.gasBaselineWeight) &&
+           l.gasRiseRatio > 0.0F && l.gasRiseRatio <= 10.0F &&
+           l.gasClearRatio >= 0.0F && l.gasClearRatio < l.gasRiseRatio &&
+           l.gasLearnReadings >= 1U && l.gasLearnReadings <= 50U &&
+           l.gasBaselineWeight > 0.0F && l.gasBaselineWeight <= 1.0F;
 }
 
 void PersistentCondition::update(bool trigger, bool clear,
@@ -49,7 +55,7 @@ Monitor::Monitor(Limits limits) : limits_(limits), configurationValid_(validLimi
 
 uint8_t Monitor::alarms() const {
     uint8_t bits = 0;
-    for (unsigned i = 0; i < 4; ++i) {
+    for (unsigned i = 0; i < kAlarmCount; ++i) {
         if (conditions_[i].active()) { bits |= static_cast<uint8_t>(1U << i); }
     }
     return bits;
@@ -57,21 +63,62 @@ uint8_t Monitor::alarms() const {
 
 MonitorMemory Monitor::memory() const {
     MonitorMemory m{};
-    for (unsigned i = 0; i < 4; ++i) { m.conditions[i] = conditions_[i].memory(); }
+    for (unsigned i = 0; i < kAlarmCount; ++i) { m.conditions[i] = conditions_[i].memory(); }
+    m.gasBaseline = gasBaseline_;
+    m.gasLearned = static_cast<uint8_t>(gasLearned_ > 255U ? 255U : gasLearned_);
     return m;
 }
 
 void Monitor::restore(const MonitorMemory& memory) {
-    for (unsigned i = 0; i < 4; ++i) { conditions_[i].restore(memory.conditions[i]); }
+    for (unsigned i = 0; i < kAlarmCount; ++i) { conditions_[i].restore(memory.conditions[i]); }
+    gasBaseline_ = memory.gasBaseline;
+    gasLearned_ = memory.gasLearned;
+    // Damaged or empty RTC memory: learn the baseline again instead of using a wrong one.
+    if (!std::isfinite(gasBaseline_) || gasBaseline_ <= 0.0F || gasBaseline_ > 4095.0F) {
+        gasBaseline_ = 0.0F;
+        gasLearned_ = 0U;
+    }
+}
+
+// "Gas rising" rule. The MQ-135 value alone means little (every sensor and every box is
+// different), so each box learns its own normal level (baseline) and warns when the
+// value is clearly ABOVE it, again only after N readings in a row.
+void Monitor::ingestGas() {
+    // Gas not read on this wake-up (every 2nd wake only) or sensor not fitted:
+    // nothing new, so the streak is kept.
+    if (sample_.gasState == GasState::Skipped || sample_.gasState == GasState::Disabled) { return; }
+    const bool measured = sample_.gasState == GasState::RawOnly && sample_.gasValid &&
+                          sample_.gasAdc > 0U && sample_.gasAdc < 4095U;
+    if (!measured) { conditions_[4].cancelPending(); return; } // fault / warming: streak broken
+    const float raw = static_cast<float>(sample_.gasAdc);
+
+    // 1) Learning: the first readings only build the baseline (plain average).
+    if (gasLearned_ < limits_.gasLearnReadings) {
+        gasBaseline_ = (gasBaseline_ * static_cast<float>(gasLearned_) + raw) / static_cast<float>(gasLearned_ + 1U);
+        ++gasLearned_;
+        return;
+    }
+    // 2) Compare with the baseline: +30 % raises (after N in a row), <= +20 % clears.
+    const float riseLevel = gasBaseline_ * (1.0F + limits_.gasRiseRatio);
+    const float clearLevel = gasBaseline_ * (1.0F + limits_.gasClearRatio);
+    conditions_[4].update(raw > riseLevel, raw <= clearLevel, limits_.readingsToRaise, limits_.readingsToClear);
+
+    // 3) The baseline slowly follows normal changes (room temperature, sensor ageing),
+    //    but it is FROZEN while gas is high, so spoilage gas never becomes "normal".
+    if (!conditions_[4].active() && raw <= riseLevel) {
+        gasBaseline_ += limits_.gasBaselineWeight * (raw - gasBaseline_);
+    }
 }
 
 void Monitor::ingest(const Sample& sample) {
     sample_ = sample;
     hasSample_ = true;
     if (!configurationValid_) { return; }
+    ingestGas(); // independent of temperature/humidity
     if (!validTemperature(sample_.temperatureC) || !validHumidity(sample_.humidityRh)) {
-        // A missing reading breaks every streak, but never clears an active warning.
-        for (auto& condition : conditions_) { condition.cancelPending(); }
+        // A missing reading breaks every temperature/humidity streak, but never clears
+        // an active warning.
+        for (unsigned i = 0; i < 4; ++i) { conditions_[i].cancelPending(); }
         return;
     }
     const float t = sample_.temperatureC.value;

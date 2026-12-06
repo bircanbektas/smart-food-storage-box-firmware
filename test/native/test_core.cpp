@@ -17,6 +17,14 @@ Sample sample(uint32_t now, float t = 4, float h = 65) {
 }
 // One reading = one wake-up in the deep-sleep cycle.
 void feed(Monitor& m, uint32_t now, float t = 4, float h = 65) { m.ingest(sample(now, t, h)); m.tick(now); }
+// Gas helpers: a normal temperature/humidity reading plus an MQ-135 value.
+void gas(Monitor& m, uint32_t now, uint16_t adc) {
+    Sample s = sample(now); s.gasState = GasState::RawOnly; s.gasValid = true; s.gasAdc = adc; m.ingest(s); m.tick(now);
+}
+void skip(Monitor& m, uint32_t now) { Sample s = sample(now); s.gasState = GasState::Skipped; m.ingest(s); m.tick(now); }
+void gasFault(Monitor& m, uint32_t now) { Sample s = sample(now); s.gasState = GasState::Fault; m.ingest(s); m.tick(now); }
+void learn(Monitor& m) { gas(m, 0, 1000); gas(m, 1, 1000); gas(m, 2, 1000); } // baseline = 1000
+bool near(float a, float b) { return std::fabs(a - b) < 0.5F; }
 }
 
 int main() {
@@ -64,11 +72,26 @@ int main() {
         {"skipped gas cycle is labelled, no value", [] { Monitor m(limits()); auto s=sample(0); s.gasState=GasState::Skipped; s.gasValid=true; s.gasAdc=200; m.ingest(s); m.tick(0); char out[1024]; CHECK(writeTelemetry(m,0,out,sizeof(out))); CHECK(std::strstr(out,"\"state\":\"not_measured_this_cycle\"")); CHECK(std::strstr(out,"\"raw_adc\":null")); }},
         {"demo is labelled and never claims food safety", [] { Monitor m(limits()); m.ingest(simulatedSample(0,1)); m.tick(0); char out[1024]; CHECK(writeTelemetry(m,0,out,sizeof(out))); CHECK(std::strstr(out,"\"simulated\":true")); CHECK(std::strstr(out,"\"food_safety_verified\":false")); }},
         // --- MQTT message (backend format v0.2) ---
-        {"mqtt json has device_id and trigger after firmware_version", [] { Monitor m(limits()); feed(m,0); char out[1024]; CHECK(writeTelemetry(m,0,MessageInfo{"p11-box-24A1609C2B3C","timer"},out,sizeof(out))); CHECK(std::strstr(out,"\"firmware_version\":\"0.2.0-dev\",\"device_id\":\"p11-box-24A1609C2B3C\",\"trigger\":\"timer\",\"simulated\"")); }},
+        {"mqtt json has device_id and trigger after firmware_version", [] { Monitor m(limits()); feed(m,0); char out[1024]; CHECK(writeTelemetry(m,0,MessageInfo{"p11-box-24A1609C2B3C","timer"},out,sizeof(out))); CHECK(std::strstr(out,"\"firmware_version\":\"0.3.0-dev\",\"device_id\":\"p11-box-24A1609C2B3C\",\"trigger\":\"timer\",\"simulated\"")); }},
         {"button trigger is accepted", [] { Monitor m(limits()); feed(m,0); char out[1024]; CHECK(writeTelemetry(m,0,MessageInfo{"box_1","button"},out,sizeof(out))); CHECK(std::strstr(out,"\"trigger\":\"button\"")); }},
         {"invalid device_id or trigger fails closed", [] { Monitor m(limits()); feed(m,0); char out[1024]; CHECK(!writeTelemetry(m,0,MessageInfo{"bad id","timer"},out,sizeof(out))); CHECK(out[0]=='\0'); CHECK(!writeTelemetry(m,0,MessageInfo{"box",nullptr},out,sizeof(out))); CHECK(!writeTelemetry(m,0,MessageInfo{"box","manual"},out,sizeof(out))); }},
         {"device_id rule: 1-64 letters, digits, _ or -", [] { CHECK(validDeviceId("a")); CHECK(validDeviceId("p11-box_X9")); CHECK(validDeviceId(std::string(64,'x').c_str())); CHECK(!validDeviceId(std::string(65,'x').c_str())); CHECK(!validDeviceId("")); CHECK(!validDeviceId(nullptr)); CHECK(!validDeviceId("box/1")); CHECK(!validDeviceId("box\"1")); }},
-        {"serial json keeps the old format", [] { Monitor m(limits()); feed(m,0); char out[1024]; CHECK(writeTelemetry(m,0,out,sizeof(out))); CHECK(!std::strstr(out,"device_id")); CHECK(!std::strstr(out,"trigger")); }}
+        {"serial json keeps the old format", [] { Monitor m(limits()); feed(m,0); char out[1024]; CHECK(writeTelemetry(m,0,out,sizeof(out))); CHECK(!std::strstr(out,"device_id")); CHECK(!std::strstr(out,"trigger")); }},
+        // --- "gas rising" rule (moving baseline, Week 6) ---
+        {"gas: first 3 readings only learn the baseline", [] { Monitor m(limits()); gas(m,0,1000); gas(m,1,2000); CHECK(!m.gasBaselineReady()); char out[1024]; CHECK(writeTelemetry(m,1,out,sizeof(out))); CHECK(std::strstr(out,"\"baseline_adc\":null")); gas(m,2,3000); CHECK(m.gasBaselineReady()); CHECK(near(m.gasBaseline(),2000)); CHECK(m.alarms()==0); CHECK(writeTelemetry(m,2,out,sizeof(out))); CHECK(std::strstr(out,"\"baseline_adc\":2000")); }},
+        {"gas: single high reading is ignored", [] { Monitor m(limits()); learn(m); gas(m,10,1400); CHECK(m.alarms()==0); gas(m,11,1000); gas(m,12,1400); CHECK(m.alarms()==0); }},
+        {"gas: +30 % twice in a row raises GasRising (mask 16)", [] { Monitor m(limits()); learn(m); gas(m,10,1350); gas(m,11,1350); CHECK(m.alarms()==GasRising); CHECK(m.alarms()==16); CHECK(m.status()==Status::Warning); }},
+        {"gas: exactly +30 % does not trigger", [] { Monitor m(limits()); learn(m); gas(m,10,1300); gas(m,11,1300); CHECK(m.alarms()==0); }},
+        {"gas: hysteresis, +25 % does not clear, 2x <= +20 % clears", [] { Monitor m(limits()); learn(m); gas(m,10,1500); gas(m,11,1500); gas(m,12,1250); gas(m,13,1250); CHECK(m.alarms()==GasRising); gas(m,14,1100); CHECK(m.alarms()==GasRising); gas(m,15,1100); CHECK(m.alarms()==0); }},
+        {"gas: baseline frozen while gas is high", [] { Monitor m(limits()); learn(m); gas(m,10,1500); CHECK(near(m.gasBaseline(),1000)); gas(m,11,1500); for (int i=0;i<10;++i) gas(m,12+i,1500); CHECK(near(m.gasBaseline(),1000)); CHECK(m.alarms()==GasRising); }},
+        {"gas: slow drift (+1 % per reading) is followed, no warning", [] { Monitor m(limits()); learn(m); float level=1000; for (int i=0;i<80;++i) { level*=1.01F; gas(m,10+i,static_cast<uint16_t>(level)); CHECK(m.alarms()==0); } CHECK(m.gasBaseline()>1900); }},
+        {"gas: steady rise (+5 % per reading) is caught", [] { Monitor m(limits()); learn(m); float level=1000; for (int i=0;i<20;++i) { level*=1.05F; gas(m,10+i,static_cast<uint16_t>(level)); } CHECK(m.alarms()==GasRising); }},
+        {"gas: skipped wake-up keeps the streak, fault breaks it", [] { Monitor m(limits()); learn(m); gas(m,10,1400); skip(m,11); gas(m,12,1400); CHECK(m.alarms()==GasRising); Monitor n(limits()); learn(n); gas(n,10,1400); gasFault(n,11); gas(n,12,1400); CHECK(n.alarms()==0); }},
+        {"gas: saturated or zero ADC is not a measurement", [] { Monitor m(limits()); gas(m,0,4095); gas(m,1,0); CHECK(!m.gasBaselineReady()); }},
+        {"gas: baseline and streak survive deep sleep", [] { Monitor a(limits()); learn(a); gas(a,10,1400); const MonitorMemory saved=a.memory(); Monitor b(limits()); b.restore(saved); CHECK(b.gasBaselineReady()); CHECK(near(b.gasBaseline(),1000)); gas(b,11,1400); CHECK(b.alarms()==GasRising); }},
+        {"gas: damaged RTC baseline is learned again", [] { Monitor a(limits()); learn(a); MonitorMemory bad=a.memory(); bad.gasBaseline=NAN; Monitor b(limits()); b.restore(bad); CHECK(!b.gasBaselineReady()); MonitorMemory zero{}; Monitor c(limits()); c.restore(zero); CHECK(!c.gasBaselineReady()); }},
+        {"gas: warning kept during a temperature sensor fault", [] { Monitor m(limits()); learn(m); gas(m,10,1400); gas(m,11,1400); auto s=sample(12,NAN); s.gasState=GasState::RawOnly; s.gasValid=true; s.gasAdc=1400; m.ingest(s); m.tick(12); CHECK(m.status()==Status::SensorFault); CHECK(m.alarms()==GasRising); }},
+        {"gas: invalid gas settings rejected", [] { auto l=limits(); l.gasClearRatio=l.gasRiseRatio; CHECK(!validLimits(l)); l=limits(); l.gasRiseRatio=0; CHECK(!validLimits(l)); l=limits(); l.gasLearnReadings=0; CHECK(!validLimits(l)); l=limits(); l.gasBaselineWeight=NAN; CHECK(!validLimits(l)); }}
     };
     size_t failures=0;
     for (const auto& test : tests) {

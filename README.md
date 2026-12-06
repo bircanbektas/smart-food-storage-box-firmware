@@ -23,6 +23,10 @@ uyan (30 dk'da bir) → sıcaklık/nem/basınç oku → (her 2. uyanışta) MQ-1
 - **Uyarı kuralı:** sıcaklık veya nem sınırı **üst üste 2 ölçüm** aşarsa uyarı açılır
   (30 dk döngüde ≈ 30 dk). Tek seferlik değişim (ör. kapak açılışı) uyarı vermez.
   Uyarı, değer histerezis payı kadar geri dönüp **üst üste 2 normal ölçüm** alınınca kalkar.
+- **Gaz yükseliyor (v0.3):** kutu ilk 3 gaz ölçümünde kendi "normal hava" değerini
+  (taban çizgisi) öğrenir; sonra değer tabanın **%30 üstüne** art arda 2 gaz ölçümünde
+  çıkarsa `alarm_mask` 16 ve OLED'de "! GAS RISING". Taban yavaş değişimleri izler,
+  gaz yüksekken dondurulur. Ayarlar `config/AppConfig.h` içinde.
 - **Sensör hatası:** sıcaklık/nem okunamazsa `sensor_fault` gösterilir; sahte değer
   üretilmez, açık bir uyarı da sensör koptu diye kapanmaz.
 - **Buton (GPIO33):** Hafta 4'te kaldırılmış, 01.12.2026'da ekip kararıyla geri gelmiştir.
@@ -218,7 +222,7 @@ Kimlik doğrulama ve TLS yoktur; yalnız güvenilen yerel ağda gösterim içind
 
 ## 8. Doğrulama ve sonraki adımlar
 
-Çalıştırılan kontroller `docs/VALIDATION.md` içindedir (37/37 test, 3/3 ESP32
+Çalıştırılan kontroller `docs/VALIDATION.md` içindedir (56/56 test, 6/6 ESP32
 derlemesi). Derleme başarısı gerçek donanım testi değildir. İlk masa denemesi
 sırası: USB ile ESP32 (`esp32-sim`) → AHT20/BMP280 → OLED → batarya ve MQ-135
 (ayrı besleme incelemesiyle).

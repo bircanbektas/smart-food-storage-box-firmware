@@ -4,7 +4,7 @@
 #include <limits>
 
 namespace smartbox {
-inline constexpr char kFirmwareVersion[] = "0.2.0-dev";
+inline constexpr char kFirmwareVersion[] = "0.3.0-dev";
 inline constexpr uint32_t kHalfTimerRange = 0x80000000UL;
 
 // Unsigned subtraction remains correct across one millis() rollover.
@@ -42,6 +42,13 @@ struct Limits {
     uint32_t readingsToRaise;  // consecutive out-of-limit readings before a warning
     uint32_t readingsToClear;  // consecutive normal readings before the warning clears
     uint32_t staleAfterMs;     // a reading older than this counts as a sensor fault
+    // "Gas rising" rule (MQ-135 raw ADC compared with a moving baseline, Week 6).
+    // The baseline is the box's own "normal air"; it is learned, not a fixed number,
+    // because every MQ-135 and every box/food is different. Default values below.
+    float gasRiseRatio = 0.30F;       // warning when raw > baseline x 1.30 (+30 %)
+    float gasClearRatio = 0.20F;      // clears when raw <= baseline x 1.20 (hysteresis)
+    uint32_t gasLearnReadings = 3U;   // the first 3 gas readings only learn the baseline
+    float gasBaselineWeight = 0.125F; // moving average: baseline += 1/8 x (raw - baseline)
 };
 bool validLimits(const Limits& limits);
 bool validTemperature(const Reading& reading);
@@ -53,8 +60,10 @@ enum Alarm : uint8_t {
     TemperatureLow = 1U << 0U,
     TemperatureHigh = 1U << 1U,
     HumidityLow = 1U << 2U,
-    HumidityHigh = 1U << 3U
+    HumidityHigh = 1U << 3U,
+    GasRising = 1U << 4U       // alarm_mask 16: gas clearly above the box's normal level
 };
+inline constexpr unsigned kAlarmCount = 5U;
 enum class Status { WaitingForData, Monitoring, Warning, SensorFault, ConfigurationFault };
 const char* statusName(Status status);
 const char* gasStateName(GasState state);
@@ -66,7 +75,9 @@ struct ConditionMemory {
     uint8_t count;   // consecutive readings that ask for a change
 };
 struct MonitorMemory {
-    ConditionMemory conditions[4];
+    ConditionMemory conditions[kAlarmCount];
+    float gasBaseline;   // moving baseline of the MQ-135 raw value
+    uint8_t gasLearned;  // how many gas readings went into the baseline so far
 };
 
 // One alarm (for example "temperature too high"). It changes only after
@@ -94,6 +105,9 @@ public:
     bool hasSample() const { return hasSample_; }
     bool configurationValid() const { return configurationValid_; }
     const Sample& sample() const { return sample_; }
+    // Gas baseline (raw ADC). Ready after limits.gasLearnReadings gas readings.
+    bool gasBaselineReady() const { return gasLearned_ >= limits_.gasLearnReadings; }
+    float gasBaseline() const { return gasBaseline_; }
     // Deep sleep support: save the alarm state before sleeping, restore after waking.
     MonitorMemory memory() const;
     void restore(const MonitorMemory& memory);
@@ -103,7 +117,10 @@ private:
     bool hasSample_ = false;
     Sample sample_;
     Status status_ = Status::WaitingForData;
-    PersistentCondition conditions_[4];
+    PersistentCondition conditions_[kAlarmCount];
+    float gasBaseline_ = 0.0F;
+    uint32_t gasLearned_ = 0U;
+    void ingestGas();
 };
 
 // Shared by device and host simulator so the demonstration exercises real rules.

@@ -159,6 +159,28 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - Not yet done: test with the real remote broker (address/credentials pending from the
   backend team); no retry or local storage if a send fails.
 
+## v0.3 (in progress) – Week 6 tasks
+
+### Step 7 – "gas rising" rule with a moving baseline (06.12.2026)
+- The MQ-135 raw value means little on its own (every sensor and box differs), so each
+  box learns its own normal level: the first **3 gas readings** (~3 h) build a baseline
+  (average); afterwards the baseline follows slow changes as a moving average
+  (`baseline += 1/8 × (raw − baseline)`).
+- Warning **GasRising** (`alarm_mask` bit **16**) when raw > baseline **+30 %** on **2 gas
+  readings in a row** (~2 h); clears after 2 readings ≤ **+20 %** (hysteresis). Bench: alcohol
+  gave ~+40 %.
+- The baseline is **frozen** while gas is high, so spoilage gas never becomes "normal".
+  Rough limit: a steady rise slower than ~3.5 % per reading is followed, not flagged.
+- Skipped gas wake-ups keep the streak; a gas fault breaks it; saturated (4095) or 0 ADC is
+  not a measurement. Baseline + learn counter are saved in RTC memory (`MonitorMemory`);
+  a damaged value makes the box learn again.
+- JSON: new `gas.baseline_adc` (number, `null` while learning). OLED: "! GAS RISING".
+- Settings in `config/AppConfig.h` (`kLimits`, last 4 values). Firmware version **0.3.0-dev**.
+- Tests: **56/56** (14 new gas tests), end-to-end scenario and guards pass; all 6 profiles
+  build without warnings.
+- To validate on the bench: `esp32-bench-gas` (10 s cycle, heater always on): 3 readings to
+  learn, then alcohol near the sensor -> "! GAS RISING" after 2 gas readings.
+
 ### Next steps
 - End-to-end test with the remote broker: ESP32 → broker (Umut) → REST API (Mert) → app (Ibrahim).
 - Then enable `SMARTBOX_MQTT` in `esp32-hardware` (30 min cycle).

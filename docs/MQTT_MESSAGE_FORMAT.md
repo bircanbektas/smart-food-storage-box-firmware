@@ -70,3 +70,11 @@ For the phone-hotspot test, use `[broker address from Umut]:8883` with TLS and t
   Pre-check from a PC (connect only, no publish): TLS 1.3 verified with the supplied CA,
   CONNACK 0 (accepted). Credentials are kept only in the local `config/secrets.h` (not in git).
 - Next: real ESP32 reading over the phone hotspot (`esp32-bench-mqtt`) once Mert confirms the backend is listening.
+
+## 6. Firmware 0.3.0-dev additions (06.12.2026) – please confirm
+
+- `alarm_mask` bit **16 = gas rising**: the MQ-135 value is > 30 % above the box's own learned
+  baseline on 2 gas readings in a row. `status` becomes `condition_warning`.
+- New field `gas.baseline_adc` (number, or `null` during the first ~3 h while the box learns
+  its baseline). Example: `"gas": {"state": "raw_only", "raw_adc": 1350, "baseline_adc": 1000, "unit": "adc_count"}`.
+- `firmware_version` is now `"0.3.0-dev"`. All other fields are unchanged.

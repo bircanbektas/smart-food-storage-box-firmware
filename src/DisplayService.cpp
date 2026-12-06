@@ -14,6 +14,9 @@ const char* statusText(const smartbox::Monitor& monitor) {
     case smartbox::Status::Warning: break;
     }
     const uint8_t a = monitor.alarms();
+    if (a & smartbox::GasRising) {
+        return (a & ~smartbox::GasRising) ? "! GAS RISING + MORE" : "! GAS RISING";
+    }
     const bool warm = a & smartbox::TemperatureHigh, cold = a & smartbox::TemperatureLow;
     const bool humid = a & smartbox::HumidityHigh, dry = a & smartbox::HumidityLow;
     if ((warm || cold) && (humid || dry)) {

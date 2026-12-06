@@ -9,8 +9,14 @@ inline constexpr smartbox::Limits kLimits{
     0.0F, 8.0F, 0.5F,     // temperature low, high, hysteresis [deg C]
     20.0F, 95.0F, 3.0F,   // RH low, high, hysteresis [%RH]
     2U, 2U,               // readings in a row to RAISE / to CLEAR a warning (team decision: 2)
-    15000U                // stale-data timeout [ms] (used by the Wi-Fi demo loop)
+    15000U,               // stale-data timeout [ms] (used by the Wi-Fi demo loop)
+    // "Gas rising" (MQ-135, Week 6): raw value compared with the box's own learned baseline.
+    0.30F,                // warning when raw > baseline + 30 % (bench: alcohol gave ~+40 %)
+    0.20F,                // warning clears when raw <= baseline + 20 %
+    3U,                   // first 3 gas readings (~3 h) only learn the baseline
+    0.125F                // baseline follows slow changes: += 1/8 x (raw - baseline)
 };
+// The gas warning also needs 2 gas readings in a row (= ~2 h, gas is read every 60 min).
 // With a 30 min cycle, 2 readings in a row = the limit was exceeded for ~30 min.
 // Change the two numbers above to make the warning faster (1) or slower (3 = ~60 min).
 // --- Deep-sleep cycle (team decision, Week 3-4; values from the power budget) ---

@@ -77,6 +77,9 @@ bool writeJson(const Monitor& monitor, uint32_t now, const MessageInfo* info, ch
     w.add(",\"gas\":{\"state\":\"%s\",\"raw_adc\":", gasStateName(s.gasState));
     if (s.gasValid && s.gasState == GasState::RawOnly && s.gasAdc <= 4095U) { w.add("%u", static_cast<unsigned>(s.gasAdc)); }
     else { w.add("null"); }
+    w.add(",\"baseline_adc\":");
+    if (monitor.gasBaselineReady()) { w.add("%.0f", static_cast<double>(monitor.gasBaseline())); }
+    else { w.add("null"); }
     w.add(",\"unit\":\"adc_count\"},\"assessment\":\"storage_conditions_only\",\"food_safety_verified\":false}");
     return w.ok();
 }
