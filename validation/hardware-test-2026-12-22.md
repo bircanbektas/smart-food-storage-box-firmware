@@ -53,7 +53,71 @@ permanently; with the planned heater switch this matters on every reading and mu
 The display shows "Gas: -" for button readings, because a button press does not read the gas
 sensor (by design, to save energy).
 
+## 6. Gas warm-up protection and "gas rising" rule (new firmware, commit dfddf23)
+
+MQ-135 powered for ~45 min before the test (value had settled at about 155–160 in clean air).
+Profile `esp32-bench-gas` with a 2 min warm-up (`SMARTBOX_MQ_WARMUP_MIN=2`), board reset at 0 s.
+
+| Time | Result |
+|---|---|
+| 0–2 min | Gas readings printed as `# Gas sensor warming up: raw 154` and marked `warming`: not learned, not used |
+| 2:19–3:05 | Normal level learned from 3 clean-air readings (150, 176, 159) → baseline 162 |
+| 3:05–5:00 | Clean air 150–155; baseline follows slowly (162 → 157); no warning |
+| 5:22 | Cologne near the sensor: raw 1056 (6.7 × baseline) – first high reading, no warning yet |
+| 5:45 | 2nd high reading in a row (1005) → **alarm_mask 18** (gas rising + too warm) |
+| 6:07–7:18 | Warning stays on (399–1307); baseline frozen at 157 |
+| Button presses | Display "! GAS RISING + MORE", button readings with alarm_mask 18 |
+
+Result: the warm-up protection works on the board, and the "gas rising" rule raises the warning
+after 2 high gas readings in a row, with a baseline learned in clean air.
+
+## 7. Heater switch (GPIO25), first test – profile esp32-heater-test
+
+Circuit (Sefa Bahçeci): GPIO25 → 1k → BC547 → 330 → BC327 (PNP high-side switch on the MQ-135
+module's 5 V), 10k pull-down at the input and 10k base pull-up on the BC327. Circuit now built
+into the printed enclosure. Program: heater OFF 30 s → ON 180 s → OFF 60 s → ON …, MQ-135 every 5 s.
+
+| Phase | MQ-135 value (raw ADC / pin voltage) |
+|---|---|
+| OFF (first 30 s) | 0 / ADC floor (~142 mV): no output → the switch cuts the module supply |
+| ON, 5–10 s | 1174–1256: big start-up peak |
+| ON, 30 s | 511 |
+| ON, 60 s | 376 |
+| **ON, 90 s** (planned heating time) | **331** |
+| ON, 175 s | 273, still falling slowly |
+| OFF (60 s) | 0 again |
+| ON again after only 60 s off | peak only 518 at 10 s, 437 at 20 s: the sensor was still warm |
+
+Results: the switch turns the MQ-135 on and off cleanly. After 90 s of heating the value is still
+about twice the settled value measured with the sensor always powered (~155–160), and still falling.
+Open questions for the next test: is the value after 90 s **repeatable** when the sensor has cooled
+down for a long time (like the real 60 min cycle), and is a longer heating time needed?
+The gas rule compares with the box's own learned level, so a repeatable value may be enough.
+
+## 8. Temperature accuracy (T3, requirement P1) – inconclusive
+
+Profile `esp32-bench` (MQ-135 heater off via the switch). Reference: infrared (IR) thermometer
+with laser pointer, held in the hand and pointed near the AHT20 + BMP280 module; room ~22–24 °C.
+
+| Time | Box (AHT20, mean of the readings ±15 s) | IR thermometer | Difference |
+|---|---|---|---|
+| 16:15 | 22.71 °C | 24.5 °C | −1.79 |
+| 16:16 | 22.72 °C | 24.6 °C | −1.88 |
+| 16:17 | 22.71 °C | 24.3 °C | −1.59 |
+| 16:18 | 22.74 °C | 24.3 °C | −1.56 |
+| 16:19 | 22.71 °C | 24.3 °C | −1.59 |
+| 16:20 | 22.68 °C | 24.4 °C | −1.72 |
+| **Mean** | | | **−1.69 °C** |
+
+The box reading was very stable (22.65–22.74 °C over 5 min); the IR readings varied by 0.3 °C.
+**Result: in the comparison with the IR thermometer the difference was −1.7 °C, but the IR
+thermometer's own accuracy is lower than the target, so the result is not conclusive.**
+An IR thermometer measures the surface it points at (calibrated for matt black surfaces), not the
+air, and typical models are accurate to about ±1–2 °C; it was also held in the hand. Its distance-
+to-spot ratio is 30:1 (label: 24 mm spot at 300 mm), so the measured spot was larger than the
+14.5 mm sensor module and included the table, wires and board around it. Proving the
+±0.5 °C target needs a contact/probe thermometer accurate to ±0.2 °C or better.
+
 ## Not tested yet
 
-Heater switch (GPIO25), battery measurement (GPIO35),
-button reading sent over MQTT.
+Battery measurement (GPIO35), button reading sent over MQTT, Wi-Fi from the closed enclosure.
