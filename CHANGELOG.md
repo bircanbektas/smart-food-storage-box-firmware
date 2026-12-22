@@ -181,6 +181,22 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - To validate on the bench: `esp32-bench-gas` (10 s cycle, heater always on): 3 readings to
   learn, then alcohol near the sensor -> "! GAS RISING" after 2 gas readings.
 
+### Step 8 – bench fixes and gas warm-up (22.12.2026, Week 8)
+- OLED: after initialising, the display is now cleared and switched OFF; it is switched on
+  only after the values are drawn (button press). Before, every timer wake-up left the
+  panel on with random pixels ("QR code" noise) – found on the bench.
+- Gas warm-up: during the first `kGasWarmupMinutes` (30) after power-on, gas readings are
+  marked `warming` (value only printed on the serial port): not learned as the normal level
+  and not used for the warning. Bench test: right after power-up the MQ-135 gave 1360 and
+  was still ~400 after 18 min (clean air ~70); a baseline learned in this time was ~1450, so
+  alcohol (1446) gave no warning. Override per profile with `SMARTBOX_MQ_WARMUP_MIN`.
+  **The backend must accept `gas.state = "warming"`** (agreed format change, Week 8).
+- New profile `esp32-fridge-test`: real sensors, OLED, MQ-135 and MQTT with the normal
+  30 min cycle (refrigerator / food test, Week 8 test plan).
+- Tests: **57/57** (new: warm-up readings are not learned); all 7 profiles build without warnings.
+- Lab records: `validation/hardware-test-2026-12-11.md`, `validation/hardware-test-2026-12-22.md`,
+  test plan `validation/test-plan-week8.md`.
+
 ### Next steps
 - End-to-end test with the remote broker: ESP32 → broker (Umut) → REST API (Mert) → app (Ibrahim).
 - Then enable `SMARTBOX_MQTT` in `esp32-hardware` (30 min cycle).

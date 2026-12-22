@@ -41,11 +41,18 @@ void DisplayService::begin(uint32_t now) {
     if (Wire.endTransmission() != 0) { ready_ = false; Serial.println("# OLED not found; serial telemetry continues"); return; }
     ready_ = display_.begin(SSD1306_SWITCHCAPVCC, device::kOledAddress, false, false);
     if (!ready_) { Serial.println("# OLED unavailable; serial telemetry continues"); return; }
-    display_.clearDisplay();
     display_.setTextSize(1);
     display_.setTextColor(SSD1306_WHITE);
     display_.setTextWrap(false);
-    wake(now);
+    // begin() switches the panel ON, but its memory may still hold random pixels
+    // (after power-up) -> "QR code" noise on every wake-up (bench test 22.12.2026).
+    // So: send an empty picture and switch the panel OFF. Only showOnScreen()
+    // (button press) switches it on again, after the values have been drawn.
+    display_.clearDisplay();
+    display_.display();
+    display_.ssd1306_command(SSD1306_DISPLAYOFF);
+    visible_ = false;
+    (void)now;
 #else
     (void)now;
 #endif
@@ -61,10 +68,10 @@ bool DisplayService::ready() const {
 void DisplayService::wake(uint32_t now) {
 #if SMARTBOX_OLED
     if (!ready_) { return; }
-    display_.ssd1306_command(SSD1306_DISPLAYON);
     visible_ = true;
     shownAtMs_ = now;
     renderedAtMs_ = now - 1000U;
+    // The panel is switched on only by tick(), after the first picture is drawn.
 #else
     (void)now;
 #endif
@@ -113,6 +120,7 @@ void DisplayService::tick(const smartbox::Monitor& monitor, uint32_t now) {
     display_.print(line);
     if (s.simulated) { display_.setCursor(display_.width() - 6 * 4, 24); display_.print("DEMO"); }
     display_.display();
+    display_.ssd1306_command(SSD1306_DISPLAYON); // on only now that the values are drawn
 #else
     (void)monitor; (void)now;
 #endif

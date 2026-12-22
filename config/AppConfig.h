@@ -22,6 +22,16 @@ inline constexpr smartbox::Limits kLimits{
 // --- Deep-sleep cycle (team decision, Week 3-4; values from the power budget) ---
 inline constexpr uint32_t kWakeIntervalMinutes = 30U; // wake up, measure, send, sleep
 inline constexpr uint32_t kGasEveryNthWake = 2U;      // MQ-135 every 2nd wake = every 60 min
+// Gas sensor warm-up after power-on: right after the MQ-135 gets power its value is far
+// too high and falls for many minutes (bench test 22.12.2026: 1360 at start, still ~400
+// after 18 min; clean air ~70). Gas readings in this time are marked "warming": they are
+// NOT learned as the normal level and NOT used for the warning. Counted from power-on of
+// the board (the RTC clock keeps running during deep sleep, a reset starts it at 0).
+#if defined(SMARTBOX_MQ_WARMUP_MIN)
+inline constexpr uint32_t kGasWarmupMinutes = SMARTBOX_MQ_WARMUP_MIN;
+#else
+inline constexpr uint32_t kGasWarmupMinutes = 30U;
+#endif
 inline constexpr uint32_t kScreenOnMs = 10000U;       // OLED shows values ~10 s after each measurement
 #if defined(SMARTBOX_SLEEP_SECONDS)
 // Set by a profile in platformio.ini (esp32-bench-mqtt: 60 s, so the broker is not flooded).

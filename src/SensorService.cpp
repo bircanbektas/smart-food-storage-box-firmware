@@ -69,9 +69,9 @@ smartbox::Sample SensorService::read(uint32_t now, uint32_t sequence) {
 #endif
 }
 
-void SensorService::readGas(smartbox::Sample& sample) {
+void SensorService::readGas(smartbox::Sample& sample, bool warmingUp) {
 #if SMARTBOX_SIMULATION
-    (void)sample; // The simulated sample already contains an example gas value.
+    (void)sample; (void)warmingUp; // The simulated sample already contains an example gas value.
 #elif SMARTBOX_MQ135
     // Heater on ONLY for this reading (power budget: ~90 s every 60 min).
     // The switch powers only the MQ-135 branch, never the ESP32 itself.
@@ -83,7 +83,12 @@ void SensorService::readGas(smartbox::Sample& sample) {
     sample.gasAdc = static_cast<uint16_t>(sum / device::kAdcSamples);
     sample.gasValid = sample.gasAdc < 4095U; // 4095 = ADC saturated -> fault
     sample.gasState = sample.gasValid ? smartbox::GasState::RawOnly : smartbox::GasState::Fault;
+    if (warmingUp && sample.gasValid) {
+        // Still warming up after power-on: show the value, but do not use it.
+        Serial.printf("# Gas sensor warming up: raw %u (not used yet)\n", static_cast<unsigned>(sample.gasAdc));
+        sample.gasState = smartbox::GasState::Warming;
+    }
 #else
-    (void)sample; // MQ-135 branch is disabled in this build (gas state stays "disabled").
+    (void)sample; (void)warmingUp; // MQ-135 branch is disabled in this build (gas state stays "disabled").
 #endif
 }

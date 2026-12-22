@@ -156,7 +156,9 @@ void runOneCycle() {
     //    Wake-ups 1, 3, 5, ... read the gas sensor (heater on for ~90 s).
     const bool gasDue = ((wakeCount - 1U) % config::kGasEveryNthWake) == 0U;
     if (gasDue) {
-        sensors.readGas(sample);
+        // nowUs() counts from power-on and keeps running in deep sleep.
+        const bool warmingUp = nowUs() < static_cast<int64_t>(config::kGasWarmupMinutes) * 60LL * 1000000LL;
+        sensors.readGas(sample, warmingUp);
     } else if (SMARTBOX_SIMULATION || SMARTBOX_MQ135) {
         sample.gasState = smartbox::GasState::Skipped;   // gas sensor exists, just not this time
         sample.gasValid = false;
