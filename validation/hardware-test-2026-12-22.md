@@ -94,6 +94,23 @@ Open questions for the next test: is the value after 90 s **repeatable** when th
 down for a long time (like the real 60 min cycle), and is a longer heating time needed?
 The gas rule compares with the box's own learned level, so a repeatable value may be enough.
 
+## 7b. Heater repeatability – profile esp32-heater-repeat (evening, at home)
+
+Same circuit. Heater OFF 30 s, then 4 × (ON 90 s, OFF 15 min); MQ-135 every 5 s; clean room air.
+
+| Heating | Peak | 30 s | 60 s | **end (85–88 s)** |
+|---|---|---|---|---|
+| 1 (first after a long time without power) | 1535 | 914 | 627 | **542** |
+| 2 (after 15 min off) | 1280 | 698 | 530 | **474** |
+| 3 | 1228 | 625 | 476 | **437** |
+| 4 | 1207 | 594 | 473 | **421** |
+
+Result: after the first heating, the value at the end of the 90 s heating is repeatable within
+about ±7 % (mean ~444), slowly falling while the sensor conditions after storage. This is well
+below the gas rule's limits (warning at +30 %, clear at +20 % of the learned level), and the
+learned level follows slow changes. The first, higher reading after power-up is ignored by the
+warm-up protection. **Decision: keep 90 s of heating per gas reading** (power budget unchanged).
+
 ## 8. Temperature accuracy (T3, requirement P1) – inconclusive
 
 Profile `esp32-bench` (MQ-135 heater off via the switch). Reference: infrared (IR) thermometer

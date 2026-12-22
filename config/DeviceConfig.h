@@ -71,9 +71,11 @@ inline constexpr uint16_t kI2cTimeoutMs = 50U;
 #endif
 inline constexpr uint32_t kMqHeatBeforeReadMs = SMARTBOX_MQ_HEAT_MS;
 inline constexpr unsigned kAdcSamples = 16;
-// Battery (+) -> 220k -> GPIO35 -> 120k -> GND (team choice, 01.12.2026).
-// Ratio = (220 + 120) / 120 = 2.833. 4.2 V battery -> ~1.48 V at GPIO35.
+// Battery (+) -> R -> GPIO35 -> R -> GND, two EQUAL resistors (built 22.12.2026;
+// planned earlier: 220k / 120k). Ratio = (R + R) / R = 2.0: GPIO35 sees half of the
+// battery voltage. Two 21700 cells in PARALLEL (1S, TP4056): 4.2 V full -> 2.1 V at GPIO35.
+// Never use this divider for cells in series (8.4 V -> 4.2 V > 3.3 V pin limit).
 // If other resistors are used: ratio = (top + bottom) / bottom.
 // Fine-tune by comparing battery_v with a multimeter reading.
-inline constexpr float kBatteryDividerRatio = (220.0F + 120.0F) / 120.0F;
+inline constexpr float kBatteryDividerRatio = 2.0F;
 } // namespace device

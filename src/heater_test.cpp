@@ -13,9 +13,16 @@
 #include "DeviceConfig.h"
 
 namespace {
+// Phase lengths in seconds; a profile can change them (esp32-heater-repeat: ON 90 s, OFF 15 min).
+#ifndef HEATER_TEST_ON_S
+#define HEATER_TEST_ON_S 180
+#endif
+#ifndef HEATER_TEST_OFF_S
+#define HEATER_TEST_OFF_S 60
+#endif
 constexpr uint32_t kOffFirstMs = 30000U;
-constexpr uint32_t kOnMs = 180000U;
-constexpr uint32_t kOffMs = 60000U;
+constexpr uint32_t kOnMs = HEATER_TEST_ON_S * 1000UL;
+constexpr uint32_t kOffMs = HEATER_TEST_OFF_S * 1000UL;
 constexpr uint32_t kPrintEveryMs = 5000U;
 
 bool heaterOn = false;
@@ -51,7 +58,7 @@ void setup() {
     Serial.begin(115200);
     analogReadResolution(12);
     analogSetPinAttenuation(pins::kMqAnalog, ADC_11db);
-    Serial.println("# Heater switch test: OFF 30 s, ON 180 s, OFF 60 s, ... (send any key = OFF)");
+    Serial.printf("# Heater switch test: OFF 30 s, then ON %lu s / OFF %lu s, ... (send any key = OFF)\n", static_cast<unsigned long>(kOnMs / 1000U), static_cast<unsigned long>(kOffMs / 1000U));
     heaterOn = false;
     phaseStartMs = millis();
     phaseLengthMs = kOffFirstMs;
