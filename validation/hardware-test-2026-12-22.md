@@ -111,6 +111,30 @@ below the gas rule's limits (warning at +30 %, clear at +20 % of the learned lev
 learned level follows slow changes. The first, higher reading after power-up is ignored by the
 warm-up protection. **Decision: keep 90 s of heating per gas reading** (power budget unchanged).
 
+## 7c. Accelerated full-system test – profile esp32-box-fast (21:17–22:22, at home)
+
+The box firmware with all parts together: heater switch (90 s per gas reading), gas rule with
+warm-up protection, MQTT over the phone hotspot. Only the times are shorter: wake-up every 150 s
+(real: 30 min), gas every 2nd wake-up, 5 min warm-up (real: 30 min). Board on USB, no battery.
+
+| Time | Gas (raw / learned level / alarm_mask) | Event |
+|---|---|---|
+| 21:18 | 407 → marked `warming`, not used | warm-up protection |
+| 21:25–21:39 | 383, 366, 360 → learned level **370** | clean air |
+| 21:40 | | cologne tissue placed 3–4 cm from the sensor |
+| 21:46 | **1552** / 370 / 2 | 1st high reading: no warning yet |
+| 21:52 | **1416** / 370 / **18** | 2nd high reading in a row → **gas warning**; display "! GAS RISING + MORE" |
+| 21:53 | | tissue removed |
+| 21:59–22:19 | 1062 → 778 → 533 → 453 / 370 (frozen) / 18 | slow recovery; warning still on (clear level 444) |
+
+Communication: 20 timer wake-ups + 1 button press; **14 messages published with PUBACK**.
+From about 21:25 to 21:43 the phone hotspot lost its internet connection and then switched itself
+off (no client while the box sleeps): 4 × "MQTT connect failed" and 2 × "no Wi-Fi after 15 s".
+The box gave up after its time limits and went back to sleep each time, and every send after
+the hotspot was switched on again succeeded (Wi-Fi in 0.15–0.25 s). Readings taken during the
+outage were not sent later (the firmware does not store unsent readings). Lesson for the demo:
+switch off the hotspot's automatic turn-off and keep mobile data on.
+
 ## 8. Temperature accuracy (T3, requirement P1) – inconclusive
 
 Profile `esp32-bench` (MQ-135 heater off via the switch). Reference: infrared (IR) thermometer
