@@ -77,5 +77,7 @@ inline constexpr unsigned kAdcSamples = 16;
 // Never use this divider for cells in series (8.4 V -> 4.2 V > 3.3 V pin limit).
 // If other resistors are used: ratio = (top + bottom) / bottom.
 // Fine-tune by comparing battery_v with a multimeter reading.
-inline constexpr float kBatteryDividerRatio = 2.0F;
+// Calibrated 26.12.2026 (2 x 220k): multimeter battery 3.487 V, GPIO35 1.728 V (real ratio
+// 2.018); the ESP32 ADC read 1.777 V (+2.8 %). 3.487 / 1.777 = 1.96 corrects both errors.
+inline constexpr float kBatteryDividerRatio = 1.96F;
 } // namespace device

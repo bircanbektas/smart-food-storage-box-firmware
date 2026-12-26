@@ -64,6 +64,9 @@ smartbox::Sample SensorService::read(uint32_t now, uint32_t sequence) {
     uint32_t millivolts = 0;
     for (unsigned i = 0; i < device::kAdcSamples; ++i) { millivolts += analogReadMilliVolts(pins::kBatteryAnalog); }
     sample.batteryV = {static_cast<float>(millivolts) / device::kAdcSamples / 1000.0F * device::kBatteryDividerRatio, true};
+    // Calibration aid: compare this pin voltage with a multimeter between GPIO35 and GND.
+    Serial.printf("# Battery: GPIO35 %u mV -> battery %.2f V\n",
+                  static_cast<unsigned>(millivolts / device::kAdcSamples), sample.batteryV.value);
 #endif
     return sample;
 #endif
