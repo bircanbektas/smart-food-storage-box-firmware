@@ -70,10 +70,15 @@ void printTelemetry(uint32_t now) {
 }
 #else
 MqttService mqtt;
+int64_t nowUs(); // RTC clock, defined below
+
+// Readings that could not be sent (no Wi-Fi / broker) wait here for the next wake-up.
+// RTC memory: kept during deep sleep, emptied by a reset or power loss.
+RTC_DATA_ATTR smartbox::OfflineQueue offlineQueue;
 
 // Builds the message in the backend format v0.2 (with device_id and trigger), prints it
-// on the USB serial port and, with SMARTBOX_MQTT = 1, sends it to the broker.
-// The serial line is exactly the MQTT payload, so both can be compared on the bench.
+// on the USB serial port and, with SMARTBOX_MQTT = 1, sends it to the broker together
+// with any stored readings. The serial line is exactly the MQTT payload.
 void sendTelemetry(const char* trigger) {
     char id[32];
     MqttService::deviceId(id, sizeof(id));
@@ -83,7 +88,13 @@ void sendTelemetry(const char* trigger) {
         return;
     }
     Serial.println(payload);
-    if (SMARTBOX_MQTT) { mqtt.sendOnce(id, payload); }
+    if (SMARTBOX_MQTT) {
+        // When the reading was taken, on the RTC clock (the gas heating can take ~90 s
+        // between reading the sensors and sending).
+        const int64_t now = nowUs();
+        const int64_t capturedUs = now - static_cast<int64_t>(smartbox::elapsed(millis(), monitor.sample().capturedAtMs)) * 1000LL;
+        mqtt.sendWithQueue(id, payload, capturedUs, offlineQueue, now);
+    }
 }
 #endif
 

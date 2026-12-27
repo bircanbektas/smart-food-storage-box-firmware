@@ -65,59 +65,133 @@ bool connectWifi() {
 } // namespace
 #endif
 
-bool MqttService::sendOnce(const char* id, const char* payload) {
 #if SMARTBOX_MQTT
-    if (kWifiSsid[0] == '\0' || kMqttHost[0] == '\0') {
-        Serial.println("# MQTT: not configured (copy config/secrets.example.h to config/secrets.h)");
-        return false;
-    }
-    if (!connectWifi()) { wifiOff(); return false; }
+namespace {
+// One broker session: Wi-Fi on -> TLS -> MQTT connect ... publish ... -> disconnect -> Wi-Fi off.
+class BrokerSession {
+public:
+    // Steps 1-3. Returns false (Wi-Fi already off again) if any step fails.
+    bool open(const char* id) {
+        if (kWifiSsid[0] == '\0' || kMqttHost[0] == '\0') {
+            Serial.println("# MQTT: not configured (copy config/secrets.example.h to config/secrets.h)");
+            return false;
+        }
+        if (!connectWifi()) { wifiOff(); return false; }
 
-    // Step 2: network connection to the broker. With a CA certificate the connection is
-    // encrypted (TLS, port 8883) and the box checks that it talks to the real broker.
-    // Without one: plain TCP, only for a local test broker (port 1883).
-    WiFiClient plain;
-    WiFiClientSecure secure;
-    const bool tls = kMqttCaCert[0] != '\0';
-    Client* net = &plain;
-    if (tls) {
-        secure.setCACert(kMqttCaCert);
-        secure.setHandshakeTimeout(10); // seconds
-        net = &secure;
-    }
+        // Step 2: network connection to the broker. With a CA certificate the connection is
+        // encrypted (TLS, port 8883) and the box checks that it talks to the real broker.
+        // Without one: plain TCP, only for a local test broker (port 1883).
+        const bool tls = kMqttCaCert[0] != '\0';
+        Client* net = &plain_;
+        if (tls) {
+            secure_.setCACert(kMqttCaCert);
+            secure_.setHandshakeTimeout(10); // seconds
+            net = &secure_;
+        }
 
-    // Step 3: MQTT session. Clean session (nothing stored between wake-ups);
-    // keep-alive 10 s is enough because the box stays connected only a few seconds.
-    MQTTClient mqtt(1024); // buffer must hold the whole JSON (~500 bytes)
-    mqtt.begin(kMqttHost, kMqttPort, *net);
-    mqtt.setOptions(10, true, static_cast<int>(config::kMqttTimeoutMs));
-    const char* user = kMqttUser[0] != '\0' ? kMqttUser : nullptr;
-    const char* pass = kMqttPassword[0] != '\0' ? kMqttPassword : nullptr;
-    Serial.printf("# MQTT: connecting to %s:%u (%s) as %s\n", kMqttHost, static_cast<unsigned>(kMqttPort),
-                  tls ? "TLS" : "no TLS, local test only", id);
-    if (!mqtt.connect(id, user, pass)) {
-        // lastError: network/timeout problem; returnCode: broker refused (e.g. 5 = wrong password)
-        Serial.printf("# MQTT: connect failed (error %d, broker code %d)\n",
-                      static_cast<int>(mqtt.lastError()), static_cast<int>(mqtt.returnCode()));
-        wifiOff();
-        return false;
+        // Step 3: MQTT session. Clean session (nothing stored between wake-ups);
+        // keep-alive 10 s is enough because the box stays connected only a few seconds.
+        mqtt_.begin(kMqttHost, kMqttPort, *net);
+        mqtt_.setOptions(10, true, static_cast<int>(config::kMqttTimeoutMs));
+        const char* user = kMqttUser[0] != '\0' ? kMqttUser : nullptr;
+        const char* pass = kMqttPassword[0] != '\0' ? kMqttPassword : nullptr;
+        Serial.printf("# MQTT: connecting to %s:%u (%s) as %s\n", kMqttHost, static_cast<unsigned>(kMqttPort),
+                      tls ? "TLS" : "no TLS, local test only", id);
+        if (!mqtt_.connect(id, user, pass)) {
+            // lastError: network/timeout problem; returnCode: broker refused (e.g. 5 = wrong password)
+            Serial.printf("# MQTT: connect failed (error %d, broker code %d)\n",
+                          static_cast<int>(mqtt_.lastError()), static_cast<int>(mqtt_.returnCode()));
+            wifiOff();
+            return false;
+        }
+        std::snprintf(topic_, sizeof(topic_), "p11/box/%s/telemetry", id);
+        open_ = true;
+        return true;
     }
 
     // Step 4: publish on p11/box/{device_id}/telemetry with QoS 1, not retained.
     // publish() returns true only after the broker's PUBACK has arrived.
-    char topic[96];
-    std::snprintf(topic, sizeof(topic), "p11/box/%s/telemetry", id);
-    const bool acknowledged = mqtt.publish(topic, payload, static_cast<int>(std::strlen(payload)), false, 1);
-    if (acknowledged) { Serial.printf("# MQTT: published to %s, PUBACK received\n", topic); }
-    else { Serial.printf("# MQTT: publish to %s failed, no PUBACK (error %d)\n", topic, static_cast<int>(mqtt.lastError())); }
+    bool publish(const char* payload) {
+        if (!open_) { return false; }
+        const bool acknowledged = mqtt_.publish(topic_, payload, static_cast<int>(std::strlen(payload)), false, 1);
+        if (acknowledged) { Serial.printf("# MQTT: published to %s, PUBACK received\n", topic_); }
+        else { Serial.printf("# MQTT: publish to %s failed, no PUBACK (error %d)\n", topic_, static_cast<int>(mqtt_.lastError())); }
+        return acknowledged;
+    }
 
     // Step 5: close everything before deep sleep.
-    mqtt.disconnect(); // normal disconnect: the broker does not send a "last will"
-    wifiOff();
+    void close() {
+        if (!open_) { return; }
+        mqtt_.disconnect(); // normal disconnect: the broker does not send a "last will"
+        wifiOff();
+        open_ = false;
+    }
+
+private:
+    WiFiClient plain_;
+    WiFiClientSecure secure_;
+    MQTTClient mqtt_{1024}; // buffer must hold the whole JSON (~520 bytes)
+    char topic_[96] = {};
+    bool open_ = false;
+};
+} // namespace
+#endif
+
+bool MqttService::sendOnce(const char* id, const char* payload) {
+#if SMARTBOX_MQTT
+    BrokerSession session;
+    if (!session.open(id)) { return false; }
+    const bool acknowledged = session.publish(payload);
+    session.close();
     return acknowledged;
 #else
     (void)id;
     (void)payload;
+    return false;
+#endif
+}
+
+bool MqttService::sendWithQueue(const char* id, const char* payload, int64_t capturedUs,
+                                smartbox::OfflineQueue& queue, int64_t nowUs) {
+#if SMARTBOX_MQTT
+    BrokerSession session;
+    if (!session.open(id)) {
+        // No connection: keep the new reading for the next wake-up.
+        if (smartbox::queuePush(queue, payload, capturedUs)) {
+            Serial.printf("# Queue: reading stored, %u waiting (%lu dropped so far)\n",
+                          static_cast<unsigned>(queue.count), static_cast<unsigned long>(queue.dropped));
+        }
+        return false;
+    }
+
+    // 1) Stored readings, oldest first. Each gets its real age, so the backend can place
+    //    it at the time it was measured. Stop at the first failure and keep the rest.
+    unsigned sent = 0;
+    bool linkOk = true;
+    while (!smartbox::queueEmpty(queue)) {
+        const smartbox::QueuedReading& oldest = smartbox::queueOldest(queue);
+        const int64_t ageUs = nowUs - oldest.capturedUs;
+        const uint32_t ageMs = ageUs > 0 ? static_cast<uint32_t>(ageUs / 1000LL) : 0U;
+        char aged[smartbox::kQueuedJsonMax + 16];
+        if (!smartbox::withAge(oldest.json, ageMs, aged, sizeof(aged))) {
+            smartbox::queuePop(queue); // damaged entry: drop it instead of blocking the queue
+            continue;
+        }
+        if (!session.publish(aged)) { linkOk = false; break; }
+        smartbox::queuePop(queue);
+        ++sent;
+    }
+    if (sent > 0U) { Serial.printf("# Queue: %u stored reading(s) sent, %u still waiting\n", sent, static_cast<unsigned>(queue.count)); }
+
+    // 2) The new reading last, so the app's "latest value" is the newest one.
+    const bool acknowledged = linkOk && session.publish(payload);
+    session.close();
+    if (!acknowledged && smartbox::queuePush(queue, payload, capturedUs)) {
+        Serial.printf("# Queue: reading stored, %u waiting\n", static_cast<unsigned>(queue.count));
+    }
+    return acknowledged;
+#else
+    (void)id; (void)payload; (void)capturedUs; (void)queue; (void)nowUs;
     return false;
 #endif
 }

@@ -1,5 +1,7 @@
 #pragma once
 #include <cstddef>
+#include <cstdint>
+#include <OfflineQueue.h>
 
 // Sends ONE telemetry message per wake-up to the backend (MQTT, backend format v0.2):
 //
@@ -17,4 +19,12 @@ public:
 
     // Returns true only if the broker acknowledged the message (PUBACK received).
     bool sendOnce(const char* deviceId, const char* payload);
+
+    // Same, with the offline queue (27.12.2026): after connecting, first the stored
+    // readings are sent (oldest first, each with its real age), then the new one.
+    // Anything that does not get a PUBACK - or everything, if there is no connection -
+    // stays in / goes into the queue for the next wake-up. nowUs and capturedUs are
+    // the RTC clock (keeps running in deep sleep).
+    bool sendWithQueue(const char* deviceId, const char* payload, int64_t capturedUs,
+                       smartbox::OfflineQueue& queue, int64_t nowUs);
 };

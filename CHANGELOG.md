@@ -197,6 +197,22 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - Lab records: `validation/hardware-test-2026-12-11.md`, `validation/hardware-test-2026-12-22.md`,
   test plan `validation/test-plan-week8.md`.
 
+### Step 9 – offline queue (27.12.2026)
+- Finding (second fridge test, 27.12): with the phone hotspot out of range, about 14 min of
+  readings were lost, because a reading that could not be sent was simply dropped.
+- New `lib/SmartBoxCore/src/OfflineQueue.h`: a reading that gets no PUBACK (no Wi-Fi, no broker)
+  is stored in RTC memory (kept in deep sleep, 6 readings, 3.7 KB; when full the oldest is
+  dropped). At the next connection the stored readings are sent first, oldest first, then the
+  new one, all in one broker session (`MqttService::sendWithQueue`).
+- A stored message keeps its JSON; only `sample_age_ms` is rewritten to the real age at send
+  time. **The backend must compute measured_at = received_at − sample_age_ms** and sort by it.
+- Limits: a reset or power loss empties the queue; a message whose PUBACK is lost may arrive twice.
+- Tests: **62/62** (new: queue order, full queue, too-long message, age rewrite, longest real message fits);
+  all profiles build.
+- **Status: not uploaded to the box yet.** The box still runs the previous firmware (fast +
+  battery profile). Before uploading: test on the real board (switch the hotspot off for a few
+  minutes, check that the readings arrive afterwards) and the backend change above.
+
 ### Next steps
 - End-to-end test with the remote broker: ESP32 → broker (Umut) → REST API (Mert) → app (Ibrahim).
 - Then enable `SMARTBOX_MQTT` in `esp32-hardware` (30 min cycle).
