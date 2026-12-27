@@ -1,48 +1,48 @@
-# Dayanaklar ve bağımlılıklar
+# Sources and dependencies
 
-İnceleme tarihi: 30.11.2026. BOM bir başlangıç varsayımıdır; tedarik edilmiş kesin
-parça numaraları ve bağlantı şeması henüz yoktur. Üçüncü taraf kaynak kodları ZIP'e
-kopyalanmadı; PlatformIO belirtilen sürümleri indirir. Lisansları ilgili depolarda
-korunur ve kullanım/dağıtımda dikkate alınmalıdır.
+Review date: 30.11.2026. The BOM was a starting assumption; exact supplied part numbers and a
+wiring diagram were not available yet (see `docs/HARDWARE.md` for the parts as built). Third-party
+source code is not copied into this repository; PlatformIO downloads the pinned versions. Their
+licences are kept in their own repositories and must be respected when using or distributing them.
 
-## Kullanıcı girdileri
+## Project inputs
 
-- v0.2 için: Takım 27'nin Hafta 3 ve Hafta 4 ilerleme raporları (derin uyku döngüsü,
-  ESP32-WROOM-32, buton yok, ısıtıcı GPIO25, MQTT kararı) ve `Cost Analysis` güç bütçesi
-  (30 dk ölçüm, 60 dk gaz, 90 s ısıtma).
+- For v0.2: the Week 3 and Week 4 progress reports of Team 27 (deep-sleep cycle,
+  ESP32-WROOM-32, no button, heater on GPIO25, MQTT decision) and the power budget in the
+  `Cost Analysis` file (reading every 30 min, gas every 60 min, 90 s heating).
+- `Smart Box BOM.xlsx`: ESP32-WROOM-32 development board, AHT20+BMP280, SSD1306, MQ135,
+  2×3000 mAh 18650 and power-management assumptions.
+- Project introduction poster: temperature/humidity monitoring, user warnings, about one week of
+  battery life and a 50 USD cost target. (The team later set ≥ 2 weeks and ≤ 30 USD, 27.12.2026.)
+  These targets are not verified by this firmware.
+- Two mechanical layout pictures: a visual reference for the electronics and battery
+  compartments; not manufacturing dimensions or an electrical wiring diagram.
 
-- `Smart Box BOM.xlsx`: ESP32-WROOM-32 geliştirme kartı, AHT20+BMP280,
-  SSD1306, MQ135, 2×3000 mAh 18650 ve güç yönetimi varsayımları.
-- Proje tanıtım posteri: sıcaklık/nem izleme, kullanıcı uyarısı, yaklaşık bir hafta
-  pil ömrü ve 50 USD maliyet hedefleri. Son iki hedef bu yazılımda doğrulanmış değildir.
-- İki mekanik yerleşim görseli: elektronik ve batarya bölmesi için görsel referans;
-  imalat ölçüsü veya elektrik bağlantı şeması değildir.
+## Primary documents
 
-## Birincil belgeler
-
-1. Espressif, ESP32-WROOM-32 veri sayfası:
+1. Espressif, ESP32-WROOM-32 datasheet:
    https://documentation.espressif.com/esp32-wroom-32_datasheet_en.pdf
 2. Arduino-ESP32 ADC API:
    https://docs.espressif.com/projects/arduino-esp32/en/latest/api/adc.html
-3. ESP32 uyku modları; light-sleep ve deep-sleep farkı:
+3. ESP32 sleep modes; difference between light sleep and deep sleep:
    https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/sleep_modes.html
-4. ESP-IDF yüksek çözünürlüklü zamanlayıcı ve light-sleep davranışı:
+4. ESP-IDF high-resolution timer and light-sleep behaviour:
    https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/esp_timer.html
-5. Winsen MQ135 üretici kılavuzu; 5 V ısıtıcı, en fazla 950 mW, 48 saatten uzun ilk ön ısıtma:
+5. Winsen MQ135 manufacturer manual; 5 V heater, at most 950 mW, first preheating longer than 48 hours:
    https://www.winsen-sensor.com/manual/mq135.html
-6. Aosong AHT20 veri sayfası:
+6. Aosong AHT20 datasheet:
    https://www.aosong.com/userfiles/files/media/Data%20Sheet%20AHT20.pdf
 
-API belgelerinin güncel sürümü ile sabitlenen Arduino 2.0.17 arasında sürüm farkı
-olabilir; bu projede kullanılan somut çağrılar hedef derlemeleriyle kontrol edilir.
+The current version of the API documents may differ from the pinned Arduino 2.0.17; the calls
+used in this project are checked by building the targets.
 
-## Sabitlenen araç ve kütüphaneler
+## Pinned tools and libraries
 
-| Bağımlılık | Sürüm | Kaynak |
+| Dependency | Version | Source |
 |---|---|---|
 | PlatformIO Core | 6.1.18 | https://github.com/platformio/platformio-core |
 | PlatformIO espressif32 | 6.12.0 | https://github.com/platformio/platform-espressif32/releases/tag/v6.12.0 |
-| Arduino-ESP32 | 2.0.17; platform tarafından çözülür | https://github.com/espressif/arduino-esp32/releases/tag/2.0.17 |
+| Arduino-ESP32 | 2.0.17; resolved by the platform | https://github.com/espressif/arduino-esp32/releases/tag/2.0.17 |
 | Adafruit AHTX0 | 2.0.5 | https://github.com/adafruit/Adafruit_AHTX0 |
 | Adafruit BMP280 Library | 2.6.8 | https://github.com/adafruit/Adafruit_BMP280_Library |
 | Adafruit SSD1306 | 2.5.15 | https://github.com/adafruit/Adafruit_SSD1306 |
@@ -51,6 +51,6 @@ olabilir; bu projede kullanılan somut çağrılar hedef derlemeleriyle kontrol 
 | Adafruit Unified Sensor | 1.1.15 | https://github.com/adafruit/Adafruit_Sensor |
 | Adafruit SH110X | 2.1.12 | https://github.com/adafruit/Adafruit_SH110x |
 
-SH110X, AHTX0 paketinin bildirdiği geçişli bağımlılık olduğundan ayrıca sabitlendi;
-cihaz ekran sürücüsü SSD1306'dır. Sürüm sabitlemesi "en yeni sürüm" iddiası değildir;
-ilk teslimde tekrar derlenebilir bir temel elde etmek içindir.
+SH110X is pinned separately because the AHTX0 package declares it as a transitive dependency;
+the display driver on the device is SSD1306. Pinning versions is not a claim of "latest version";
+it gives a reproducible baseline.

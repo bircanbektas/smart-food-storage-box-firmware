@@ -1,14 +1,15 @@
-# Telemetri sözleşmesi v1.0
+# Telemetry contract v1.0
 
-Derin uyku döngüsünde her uyanışta USB seri porta bir JSON satırı yazılır (MQTT
-eklendiğinde aynı nesne broker'a gönderilecektir). `#` ile başlayan açılış ve
-teşhis satırları JSON değildir; okuyucu bunları atlamalıdır. Wi-Fi demo profilinde
-yerel HTTP `GET /api/v1/status` aynı nesneyi döndürür; gizli Wi-Fi bilgileri yayınlanmaz.
+In the deep-sleep cycle every wake-up writes one JSON line on the USB serial port; with MQTT
+enabled, the same object is sent to the broker (with `device_id` and `trigger` added, see
+`docs/MQTT_MESSAGE_FORMAT.md`). Start-up and diagnostic lines beginning with `#` are not JSON;
+a reader must skip them. In the Wi-Fi demo profile the local HTTP `GET /api/v1/status` returns
+the same object; secret Wi-Fi details are never published.
 
 ```json
 {
   "schema_version": "1.0",
-  "firmware_version": "0.2.0-dev",
+  "firmware_version": "0.3.0-dev",
   "simulated": true,
   "uptime_ms": 6000,
   "sequence": 6,
@@ -19,38 +20,44 @@ yerel HTTP `GET /api/v1/status` aynı nesneyi döndürür; gizli Wi-Fi bilgileri
   "humidity_rh": 65.0,
   "pressure_hpa": 1013.25,
   "battery_v": 3.85,
-  "gas": {"state": "raw_only", "raw_adc": 800, "unit": "adc_count"},
+  "gas": {"state": "raw_only", "raw_adc": 800, "baseline_adc": null, "unit": "adc_count"},
   "assessment": "storage_conditions_only",
   "food_safety_verified": false
 }
 ```
 
-Örnek, bilgisayar senaryosunun 6. ölçümüdür (ikinci sıcak ölçüm → uyarı). Derin uyku döngüsünde
-`sequence` uyanma sayacıdır (RTC belleğinde tutulur; güç kesilince 1'den başlar).
-`uptime_ms` her uyanışta sıfırdan başlar ve yalnız o uyanış içindeki süreyi gösterir;
-Unix/UTC zaman damgası değildir. Zaman damgası backend tarafında eklenmelidir.
+The example is reading 6 of the PC scenario (second hot reading → warning). In the deep-sleep
+cycle `sequence` is the wake-up counter (kept in RTC memory; starts again at 1 after a power
+loss). `uptime_ms` starts from zero on every wake-up and only shows the time within that
+wake-up; it is not a Unix/UTC time stamp. The backend adds the time stamp.
 
-Geçersiz/kapalı alanlar `null` olur. Eski ama fiziksel aralıkta olan son örnek
-sayısal olarak kalabilir; istemci her zaman `status` ve `sample_age_ms` alanlarını
-birlikte değerlendirmelidir. Eski veri yeni ölçüm gibi sunulmamalıdır.
+`sample_age_ms` is how old the reading is when the message is sent. Normally it is small (about
+90 s for a gas reading, because of the heating). For a late reading from the offline queue it is
+the real age, counted on the RTC clock. The time of measurement is `received_at − sample_age_ms`.
 
-Alarm maskesi bitleri:
+Invalid or disabled fields are `null`. An old sample that is still in the physical range may stay
+numeric; a client must always look at `status` and `sample_age_ms` together. Old data must not
+be shown as a new measurement.
 
-| Bit değeri | Koşul |
+Alarm mask bits:
+
+| Bit value | Condition |
 |---:|---|
-| 1 | Düşük sıcaklık |
-| 2 | Yüksek sıcaklık |
-| 4 | Düşük nem |
-| 8 | Yüksek nem |
+| 1 | Low temperature |
+| 2 | High temperature |
+| 4 | Low humidity |
+| 8 | High humidity |
+| 16 | Gas rising (v0.3) |
 
-Birden fazla bit aynı anda set olabilir. `sensor_fault` durumunda önceden açılmış
-uyarı bitleri kalabilir; bu, yeni geçerli ölçüm alındığı anlamına gelmez.
+Several bits can be set at the same time. In `sensor_fault`, warning bits that were already on
+can stay set; this does not mean a new valid reading was received.
 
-Gaz durumları `disabled`, `warming`, `raw_only`, `fault` ve `not_measured_this_cycle`
-şeklindedir. Gaz her 2. uyanışta (60 dk'da bir) ölçülür; arada kalan mesajlarda durum
-`not_measured_this_cycle` olur ve `raw_adc` `null` gönderilir. Yalnız
-`raw_only` ve geçerli ADC durumunda `raw_adc` sayısaldır. Birimi ppm değildir.
-Pil gerilimi opsiyoneldir, yüzde doluluk ve kalan çalışma süresi değildir.
+Gas states are `disabled`, `warming`, `raw_only`, `fault` and `not_measured_this_cycle`. Gas is
+measured on every 2nd wake-up (every 60 min); in the messages in between the state is
+`not_measured_this_cycle` and `raw_adc` is `null`. `raw_adc` is a number only in `raw_only` with a
+valid ADC value. The unit is not ppm. `baseline_adc` is the learned normal level (`null` until the
+first 3 gas readings are learned). The battery voltage is optional; it is not a charge percentage
+or a remaining run time (the app estimates the percentage).
 
-HTTP uç noktaları salt-okunurdur. `GET /health` veri kullanılabilirliğini bildirir;
-gıda güvenliği, batarya sağlığı veya kalibrasyon sertifikası anlamı taşımaz.
+The HTTP endpoints are read-only. `GET /health` reports data availability; it does not mean food
+safety, battery health or a calibration certificate.
