@@ -52,7 +52,7 @@ We propose calculating `Fresh / Caution / At risk` in the backend once the team 
 | `p11/box/{device_id}/telemetry` | 1 | No | First bench test. Wait for PUBACK before disconnecting. |
 | `p11/box/{device_id}/alert` | 1 | No | Proposed for a later step. |
 
-For the phone-hotspot test, use `[broker address from Umut]:8883` with TLS and the supplied CA file. The firmware username is `[user from Umut]`. See `P11-Firmware-Connection.md` for the connection settings. Umut shares the password separately with the firmware contact.
+For the phone-hotspot test, use the team's EMQX Cloud broker on port 8883 with TLS and the supplied CA file. Umut shares the broker address, the firmware username and the password separately with the firmware contact; they are kept only in the local `config/secrets.h` (not in git).
 
 ## 4. What we need from the firmware team
 
@@ -66,7 +66,7 @@ For the phone-hotspot test, use `[broker address from Umut]:8883` with TLS and t
   `device_id` = `p11-box-` + the ESP32's Wi-Fi MAC address; QoS 1, not retained, clean session;
   the box disconnects only after PUBACK, then switches Wi-Fi off. TLS with the broker's CA and
   hostname verification.
-- 04.12.2026: connection details received (EMQX Cloud Serverless, port 8883, user `[user from Umut]`).
+- 04.12.2026: connection details received (EMQX Cloud Serverless, port 8883, firmware user from Umut).
   Pre-check from a PC (connect only, no publish): TLS 1.3 verified with the supplied CA,
   CONNACK 0 (accepted). Credentials are kept only in the local `config/secrets.h` (not in git).
 - Next: real ESP32 reading over the phone hotspot (`esp32-bench-mqtt`) once Mert confirms the backend is listening.
@@ -78,3 +78,23 @@ For the phone-hotspot test, use `[broker address from Umut]:8883` with TLS and t
 - New field `gas.baseline_adc` (number, or `null` during the first ~3 h while the box learns
   its baseline). Example: `"gas": {"state": "raw_only", "raw_adc": 1350, "baseline_adc": 1000, "unit": "adc_count"}`.
 - `firmware_version` is now `"0.3.0-dev"`. All other fields are unchanged.
+
+## 7. Late readings from the offline queue (27.12.2026)
+
+- If a reading gets no PUBACK (no Wi-Fi, phone hotspot out of range, broker not reachable), the
+  box stores it in RTC memory (up to 6 readings; when full, the oldest is dropped) and sends it
+  at the next successful connection: stored readings first, oldest first, then the new one.
+- A late reading is the original JSON. Only `sample_age_ms` is changed: it is the real age of the
+  reading in ms at send time, counted on the RTC clock (keeps running in deep sleep). Example:
+  a reading taken 10 min earlier arrives with `"sample_age_ms": 600000`.
+- **Backend rule:** time of measurement = `received_at − sample_age_ms`. History, the chart and
+  the latest value are sorted by this time, so a late reading never replaces a newer latest value.
+  The same rule also places normal gas readings correctly (about 90 s of heating before sending).
+- Duplicates: if a PUBACK is lost, the same reading can arrive again at the next wake-up. All
+  fields except `sample_age_ms` are then identical; the backend keeps one copy. `sequence` alone
+  is not unique (a button reading shares it with the timer reading before it, and it restarts
+  after a reset), and `uptime_ms` is similar on every wake-up.
+- A reset or power loss empties the queue. The number of dropped readings is printed on the
+  serial port only.
+- Backend side: implemented and tested with generated messages by Umut (27.12.2026), not live yet.
+  Firmware side: committed, not uploaded to the box yet. Both go live after the demo.

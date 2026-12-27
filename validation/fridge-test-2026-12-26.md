@@ -79,7 +79,8 @@ Before the test (22:25:40 → 22:26:31, 51 s) there was one more button reading 
 ## After the test: charging
 
 - Charged with a phone charger, lid open, box running. The voltage rose 3.30 → 3.41 V within
-  minutes, and the next morning the app showed **4.07 V (about 90 %)**. The box kept sending
+  minutes, and the next morning the app showed **4.07 V** (about 90 % with the first,
+  linear estimate; about 85 % with the SOC–OCV table the app uses since 27.12). The box kept sending
   readings while charging. Charging while running is confirmed.
 - The app's percentage is an estimate from voltage. While charging, the voltage reads higher
   than at rest.
@@ -89,4 +90,5 @@ Before the test (22:25:40 → 22:26:31, 51 s) there was one more button reading 
 - Check for a false "gas rising" warning after the box warmed back to room temperature (the
   baseline follows the low cold readings slowly).
 - No reference thermometer in the fridge, so the ±0.5 °C accuracy was not checked here.
-- Battery cell model and capacity still to be confirmed; battery life is only estimated.
+- Battery cells: Molicel 21700, 4000 mAh each, 2 in parallel (about 8000 mAh). Battery life is
+  only estimated (about 2 weeks with the power budget of about 530 mAh/day), not measured.
