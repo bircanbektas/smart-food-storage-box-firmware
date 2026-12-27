@@ -1,7 +1,30 @@
 # Smart Food Storage Box — ESP32 prototip yazılımı
 
-**Sürüm:** 0.2.0-dev · **Tarih:** 30.11.2026 · **Hedef:** klasik ESP32-WROOM-32 geliştirme kartı
-**Proje:** XXX497 Engineering Design, P11, Takım 27
+**Sürüm:** 0.3.0-dev · **Güncelleme:** 27.12.2026 · **Hedef:** klasik ESP32-WROOM-32 geliştirme kartı
+**Proje:** XXX497 Engineering Design, P11, Takım 27 (İstanbul Okan Üniversitesi)
+
+Kabın içindeki sıcaklığı, nemi ve bozulma gazlarını ölçen, pille çalışan ve uyarıları
+telefondaki uygulamaya gönderen bir saklama kabı. Bu depo, kapaktaki modülün ESP32 yazılımıdır.
+
+## Fotoğraflar
+
+| Kapalı kutu | Modülün içi |
+|---|---|
+| <img src="docs/images/box-closed.jpg" alt="Kapalı kutu: kapaktaki 3D baskılı modül, ekran pencereden okunuyor" width="380"> | <img src="docs/images/module-inside.jpg" alt="Açık modül: piller, şarj/boost modülü, ESP32 ve kablolar" width="380"> |
+| Kapaktaki 3D baskılı modül; ekran pencereden okunur (22,8 °C, %44). | Sol bölme: 2 × 21700 pil ve J5019 şarj/boost modülü. Sağ bölme: ESP32, sensörler ve kablolar. |
+
+| İlk prototip (breadboard) | CAD modeli |
+|---|---|
+| <img src="docs/images/breadboard.jpg" alt="Breadboard prototipi: ESP32, AHT20+BMP280, MQ-135, OLED ve buton" width="380"> | <img src="docs/images/cad-model.jpg" alt="Kapak modülünün Fusion 360 CAD modeli" width="380"> |
+| ESP32, AHT20 + BMP280, MQ-135, OLED ve buton. OLED'de "! TOO WARM" uyarısı. | Fusion 360: ekran penceresi ve vidalı sensör yuvası olan modül. |
+
+| Uygulama: buzdolabında | Uygulama: buzdolabı testi grafiği |
+|---|---|
+| <img src="docs/images/app-home.jpg" alt="Web uygulaması: All good, 6.3 °C, pil %90" width="260"> | <img src="docs/images/app-history-fridge.jpg" alt="Web uygulaması: 24 saatlik sıcaklık, nem ve gaz grafiği" width="260"> |
+| Buzdolabı testi (27.12.2026): 6,3 °C, "All good", pil %90. | 24 saatlik grafik: oda sıcaklığından buzdolabına iniş, nem ve gaz. |
+
+Web uygulaması ve backend (Umut Varol, Mert Erden) ayrı bir projedir; bu depo yalnızca
+cihaz yazılımını içerir. Test kayıtları `validation/` klasöründedir.
 
 v0.1.0, ekip dışından bir mekatronik mühendisinin desteğiyle hazırlandı. v0.2, gömülü
 sistem ekibinin (Bircan Bektaş, Muhammet Egehan Kırmızı) bu sürümü Hafta 3–4
@@ -39,9 +62,15 @@ uyan (30 dk'da bir) → sıcaklık/nem/basınç oku → (her 2. uyanışta) MQ-1
   `trigger` alanları eklidir; topic `p11/box/{device_id}/telemetry`, QoS 1). Kart broker'ın
   onayını (PUBACK) bekler, bağlantıyı kapatır, Wi-Fi'ı kapatır ve uyur. Ayrıntı: bölüm 5.
 
-**Bu sürümün sınırları:** MQTT kodu derleniyor ama gerçek broker'la henüz denenmedi;
-gönderim başarısız olursa ölçüm saklanıp tekrar denenmez (kaybolur); gıda bozulma
-sınıflandırması ve raf ömrü tahmini yok; bir haftalık pil ömrü doğrulanmadı.
+**Test edilenler (Aralık 2026):** gerçek broker (EMQX, TLS) → backend → web uygulaması
+uçtan uca (23.12); 30 dk döngüyle gece testi, 18/18 ölçüm (23./24.12); pille ve kapalı
+kutuda çalışma (26.12); ev buzdolabı testi, 27 ölçümün hiçbiri kaybolmadı (26./27.12).
+Ayrıntılar `validation/` içinde.
+
+**Bu sürümün sınırları:** gönderilemeyen ölçümleri saklayan kuyruk (`OfflineQueue`,
+CHANGELOG adım 9) yazıldı ve bilgisayar testlerinden geçti ama kutuya henüz yüklenmedi;
+kutudaki sürümde gönderilemeyen ölçüm kaybolur. Gıda bozulma sınıflandırması ve raf ömrü
+tahmini yok; pil ömrü (hedef ≥ 2 hafta) yalnızca hesaplandı, ölçülmedi.
 `monitoring` durumu yalnızca saklama koşullarının sınırlar içinde olduğunu söyler,
 "gıda tüketilebilir" anlamı taşımaz. MQ-135 verisi ham ADC değeridir; ppm veya
 bozulma kararına çevrilmez.
