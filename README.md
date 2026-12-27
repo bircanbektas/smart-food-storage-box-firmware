@@ -1,95 +1,106 @@
-# Smart Food Storage Box — ESP32 prototip yazılımı
+# Smart Food Storage Box — ESP32 prototype firmware
 
-**Sürüm:** 0.3.0-dev · **Güncelleme:** 27.12.2026 · **Hedef:** klasik ESP32-WROOM-32 geliştirme kartı
-**Proje:** XXX497 Engineering Design, P11, Takım 27 (İstanbul Okan Üniversitesi)
+**Version:** 0.3.0-dev · **Updated:** 27.12.2026 · **Target:** classic ESP32-WROOM-32 development board
+**Project:** XXX497 Engineering Design, P11, Team 27 (İstanbul Okan University)
 
-Kabın içindeki sıcaklığı, nemi ve bozulma gazlarını ölçen, pille çalışan ve uyarıları
-telefondaki uygulamaya gönderen bir saklama kabı. Bu depo, kapaktaki modülün ESP32 yazılımıdır.
+A battery-powered food storage box that measures temperature, humidity and spoilage gases
+inside the container and sends warnings to a phone app. This repository is the ESP32
+firmware of the module on the lid.
 
-## Fotoğraflar
+## Photos
 
-| Kapalı kutu | Modülün içi |
+| Closed box | Inside the module |
 |---|---|
-| <img src="docs/images/box-closed.jpg" alt="Kapalı kutu: kapaktaki 3D baskılı modül, ekran pencereden okunuyor" width="380"> | <img src="docs/images/module-inside.jpg" alt="Açık modül: piller, şarj/boost modülü, ESP32 ve kablolar" width="380"> |
-| Kapaktaki 3D baskılı modül; ekran pencereden okunur (22,8 °C, %44). | Sol bölme: 2 × 21700 pil ve J5019 şarj/boost modülü. Sağ bölme: ESP32, sensörler ve kablolar. |
+| <img src="docs/images/box-closed.jpg" alt="Closed box: the 3D-printed module on the lid, display readable through the window" width="380"> | <img src="docs/images/module-inside.jpg" alt="Open module: batteries, charger/boost module, ESP32 and wiring" width="380"> |
+| The 3D-printed module on the lid; the display reads through the window (22.8 °C, 44 %). | Left bay: 2 × 21700 cells and the J5019 charger/boost module. Right bay: ESP32, sensors and wiring. |
 
-| İlk prototip (breadboard) | CAD modeli |
+| First prototype (breadboard) | CAD model |
 |---|---|
-| <img src="docs/images/breadboard.jpg" alt="Breadboard prototipi: ESP32, AHT20+BMP280, MQ-135, OLED ve buton" width="380"> | <img src="docs/images/cad-model.jpg" alt="Kapak modülünün Fusion 360 CAD modeli" width="380"> |
-| ESP32, AHT20 + BMP280, MQ-135, OLED ve buton. OLED'de "! TOO WARM" uyarısı. | Fusion 360: ekran penceresi ve vidalı sensör yuvası olan modül. |
+| <img src="docs/images/breadboard.jpg" alt="Breadboard prototype: ESP32, AHT20+BMP280, MQ-135, OLED and button" width="380"> | <img src="docs/images/cad-model.jpg" alt="Fusion 360 CAD model of the lid module" width="380"> |
+| ESP32, AHT20 + BMP280, MQ-135, OLED and button. The OLED shows "! TOO WARM". | Fusion 360: module with a display window and a threaded sensor sleeve. |
 
-| Uygulama: buzdolabında | Uygulama: buzdolabı testi grafiği |
+| App: box in the fridge | App: fridge test chart |
 |---|---|
-| <img src="docs/images/app-home.jpg" alt="Web uygulaması: All good, 6.3 °C, pil %90" width="260"> | <img src="docs/images/app-history-fridge.jpg" alt="Web uygulaması: 24 saatlik sıcaklık, nem ve gaz grafiği" width="260"> |
-| Buzdolabı testi (27.12.2026): 6,3 °C, "All good", pil %90. | 24 saatlik grafik: oda sıcaklığından buzdolabına iniş, nem ve gaz. |
+| <img src="docs/images/app-home.jpg" alt="Web app: All good, 6.3 °C, battery 90 %" width="260"> | <img src="docs/images/app-history-fridge.jpg" alt="Web app: 24 h temperature, humidity and gas chart" width="260"> |
+| Fridge test (27.12.2026): 6.3 °C, "All good", battery 90 %. | 24 h chart: from room temperature down into the fridge, humidity and gas. |
 
-Web uygulaması ve backend (Umut Varol, Mert Erden) ayrı bir projedir; bu depo yalnızca
-cihaz yazılımını içerir. Test kayıtları `validation/` klasöründedir.
+The web app and the backend (Umut Varol, Mert Erden) are a separate project; this
+repository only contains the device firmware. Test records are in `validation/`.
 
-v0.1.0, ekip dışından bir mekatronik mühendisinin desteğiyle hazırlandı. v0.2, gömülü
-sistem ekibinin (Bircan Bektaş, Muhammet Egehan Kırmızı) bu sürümü Hafta 3–4
-raporlarındaki ekip kararlarına uyarladığı sürümdür. Değişikliklerin adım adım
-listesi `CHANGELOG.md` içindedir.
+v0.1.0 was prepared with support from a mechatronics engineer outside the team. From
+v0.2 on, the embedded team (Bircan Bektaş, Muhammet Egehan Kırmızı) adapted it to the team
+decisions and developed it further. The step-by-step list of changes is in `CHANGELOG.md`.
 
-## 1. Kısaca nasıl çalışır?
+## 1. How it works
 
-Kart sürekli çalışmaz; pil ömrü için **derin uyku döngüsü** kullanır:
+The board does not run all the time; for battery life it uses a **deep-sleep cycle**:
 
 ```text
-uyan (30 dk'da bir) → sıcaklık/nem/basınç oku → (her 2. uyanışta) MQ-135'i 90 s ısıt ve oku
-→ değerlendir → OLED'de ~10 s göster → JSON olarak gönder → derin uyku
+wake up (every 30 min) → read temperature/humidity/pressure → (every 2nd wake) heat the MQ-135 for 90 s and read it
+→ evaluate → show on the OLED for ~10 s (on button press) → send as JSON → deep sleep
 ```
 
-- Derin uykuda ESP32'nin normal belleği silinir; kart uyanınca program `setup()`
-  fonksiyonundan yeniden başlar. Uyanma sayacı ve uyarı sayaçları **RTC belleğinde**
-  (`RTC_DATA_ATTR`) tutulur, bu bellek uykuda silinmez.
-- **Uyarı kuralı:** sıcaklık veya nem sınırı **üst üste 2 ölçüm** aşarsa uyarı açılır
-  (30 dk döngüde ≈ 30 dk). Tek seferlik değişim (ör. kapak açılışı) uyarı vermez.
-  Uyarı, değer histerezis payı kadar geri dönüp **üst üste 2 normal ölçüm** alınınca kalkar.
-- **Gaz yükseliyor (v0.3):** kutu ilk 3 gaz ölçümünde kendi "normal hava" değerini
-  (taban çizgisi) öğrenir; sonra değer tabanın **%30 üstüne** art arda 2 gaz ölçümünde
-  çıkarsa `alarm_mask` 16 ve OLED'de "! GAS RISING". Taban yavaş değişimleri izler,
-  gaz yüksekken dondurulur. Ayarlar `config/AppConfig.h` içinde.
-- **Sensör hatası:** sıcaklık/nem okunamazsa `sensor_fault` gösterilir; sahte değer
-  üretilmez, açık bir uyarı da sensör koptu diye kapanmaz.
-- **Buton (GPIO33):** Hafta 4'te kaldırılmış, 01.12.2026'da ekip kararıyla geri gelmiştir.
-  Butona basınca kart uykudan hemen uyanır, ölçüm yapar ve değerleri OLED'de ~10 s
-  gösterir. Bu ek ölçüm "art arda 2 ölçüm" sayımına girmez; ardından kart 30 dk
-  düzenini bozmadan yalnızca kalan süre kadar uyur. Ekran yalnızca butona basınca açılır
-  (pil tasarrufu). Butonsuz derleme için `SMARTBOX_BUTTON=0`: ekran her ölçümden sonra açılır.
-- **Gönderim:** her uyanışta JSON satırı USB seri porta yazılır. `SMARTBOX_MQTT=1` ile
-  aynı JSON Wi-Fi + MQTT ile backend'e gider (backend biçimi v0.2: `device_id` ve
-  `trigger` alanları eklidir; topic `p11/box/{device_id}/telemetry`, QoS 1). Kart broker'ın
-  onayını (PUBACK) bekler, bağlantıyı kapatır, Wi-Fi'ı kapatır ve uyur. Ayrıntı: bölüm 5.
+- In deep sleep the ESP32's normal RAM is erased; after waking up the program starts again
+  from `setup()`. The wake-up counter and the warning counters are kept in **RTC memory**
+  (`RTC_DATA_ATTR`), which survives deep sleep.
+- **Warning rule:** a warning starts when temperature or humidity is outside the limits on
+  **2 readings in a row** (≈ 30 min with the 30 min cycle). A single change (e.g. opening the
+  lid) does not raise it. The warning clears after **2 normal readings in a row** that are back
+  inside the limit by the hysteresis margin (temperature: raised above 8.0 °C, cleared at ≤ 7.5 °C).
+- **Gas rising (v0.3):** during its first 3 gas readings the box learns its own "normal air"
+  value (baseline); if the value is **30 % above** the baseline on 2 gas readings in a row,
+  `alarm_mask` 16 is set and the OLED shows "! GAS RISING". The baseline follows slow changes
+  and is frozen while gas is high. Settings are in `config/AppConfig.h`.
+- **Sensor fault:** if temperature/humidity cannot be read, `sensor_fault` is reported; no fake
+  values are produced, and an active warning is not cleared because a sensor was disconnected.
+- **Button (GPIO33):** a press wakes the board at once; it measures and shows the values on the
+  OLED for ~10 s. This extra reading does not count for the "2 readings in a row" rule; the board
+  then sleeps only for the rest of the 30 min period. The display only turns on with the button
+  (saves battery). Build without a button with `SMARTBOX_BUTTON=0`: the display then turns on
+  after every reading.
+- **Sending:** every wake-up prints one JSON line on the USB serial port. With `SMARTBOX_MQTT=1`
+  the same JSON goes to the backend over Wi-Fi + MQTT (backend format v0.2 with `device_id` and
+  `trigger`; topic `p11/box/{device_id}/telemetry`, QoS 1). The board waits for the broker's
+  confirmation (PUBACK), disconnects, switches Wi-Fi off and sleeps. Details: section 5.
+- **Offline queue (27.12.2026):** a reading that gets no PUBACK is stored in RTC memory (up to 6)
+  and sent at the next connection, oldest first, with its real age in `sample_age_ms`
+  (`lib/SmartBoxCore/src/OfflineQueue.h`, `docs/MQTT_MESSAGE_FORMAT.md` section 7).
+- **Battery voltage:** 2 × Molicel 21700 cells (4000 mAh each) in parallel; the voltage is read
+  through a 2 × 220 kΩ divider on GPIO35 (`SMARTBOX_BATTERY_ADC=1`, calibrated ratio 1.96).
 
-**Test edilenler (Aralık 2026):** gerçek broker (EMQX, TLS) → backend → web uygulaması
-uçtan uca (23.12); 30 dk döngüyle gece testi, 18/18 ölçüm (23./24.12); pille ve kapalı
-kutuda çalışma (26.12); ev buzdolabı testi, 27 ölçümün hiçbiri kaybolmadı (26./27.12).
-Ayrıntılar `validation/` içinde.
+**Tested (December 2026):** real broker (EMQX, TLS) → backend → web app end to end (23.12);
+overnight test with the 30 min cycle, 18/18 readings (23./24.12); running on battery in the
+closed enclosure (26.12); home refrigerator test, none of 27 readings lost (26./27.12).
+Details in `validation/`.
 
-**Bu sürümün sınırları:** gönderilemeyen ölçümleri saklayan kuyruk (`OfflineQueue`,
-CHANGELOG adım 9) yazıldı ve bilgisayar testlerinden geçti ama kutuya henüz yüklenmedi;
-kutudaki sürümde gönderilemeyen ölçüm kaybolur. Gıda bozulma sınıflandırması ve raf ömrü
-tahmini yok; pil ömrü (hedef ≥ 2 hafta) yalnızca hesaplandı, ölçülmedi.
-`monitoring` durumu yalnızca saklama koşullarının sınırlar içinde olduğunu söyler,
-"gıda tüketilebilir" anlamı taşımaz. MQ-135 verisi ham ADC değeridir; ppm veya
-bozulma kararına çevrilmez.
+**Limits of this version:** the offline queue is written and passes the PC tests but is not
+uploaded to the box yet; with the firmware on the box, a reading that cannot be sent is lost.
+There is no food-spoilage classification or shelf-life estimate; battery life (target ≥ 2 weeks)
+is only calculated, not measured. The `monitoring` status only says that the storage
+conditions are inside the limits; it does not mean "the food is safe to eat". The MQ-135 value
+is a raw ADC value; it is not converted to ppm or to a spoilage decision.
 
-## 2. Derleme profilleri
+## 2. Build profiles
 
-| Profil | Ne yapar? | Uyku |
+| Profile | What it does | Sleep |
 |---|---|---|
-| `esp32-sim` | Sensör/ekran gerekmez; örnek veri senaryosu (`simulated: true`) | 10 s (izlemek kolay olsun diye) |
-| `esp32-hardware` | Gerçek AHT20 + BMP280 ve OLED | 30 dk |
-| `esp32-bench` | Masa testi: gerçek sensörler ve OLED | 10 s |
-| `esp32-bench-gas` | Masa testi + MQ-135 (modül sürekli 5 V'ta, 2 s bekleme) | 10 s |
-| `esp32-bench-mqtt` | Masa testi + her ölçümü MQTT ile broker'a gönderir (`config/secrets.h` gerekir) | 60 s |
-| `esp32-wifi-demo` | Uyanık kalır, aynı Wi-Fi ağından okunabilen yerel HTTP API, örnek veri | Uyku yok — yalnız gösterim içindir, pil dostu değildir |
+| `esp32-sim` | No sensors or display needed; sample data scenario (`simulated: true`) | 10 s (easy to watch) |
+| `esp32-hardware` | Real AHT20 + BMP280 and OLED | 30 min |
+| `esp32-bench` | Bench test: real sensors and OLED | 10 s |
+| `esp32-bench-gas` | Bench test + MQ-135 (module always on 5 V, 2 s wait) | 10 s |
+| `esp32-bench-mqtt` | Bench test + every reading sent to the broker over MQTT (needs `config/secrets.h`) | 60 s |
+| `esp32-bench-battery` | Bench test of the battery voltage reading, no MQTT | 10 s |
+| `esp32-fridge-test` | Full system with the normal cycle (sensors, OLED, MQ-135 with heater switch, MQTT) | 30 min |
+| `esp32-fridge-battery` | `esp32-fridge-test` + battery voltage | 30 min |
+| `esp32-box-fast` | Full system, fast cycle for tests and the demo (gas warm-up 5 min) | 150 s |
+| `esp32-box-fast-battery` | `esp32-box-fast` + battery voltage | 150 s |
+| `esp32-heater-test`, `esp32-heater-repeat` | MQ-135 heater switch tests | – |
+| `esp32-wifi-demo` | Stays awake; local HTTP API on the same Wi-Fi network, sample data | No sleep — demo only, not battery friendly |
 
-### A. Yalnız ESP32 ile deneme modu
+### A. Try it with only an ESP32
 
-1. VS Code ve PlatformIO IDE eklentisini kurun, `platformio.ini` dosyasının bulunduğu klasörü açın.
-2. PlatformIO terminalinde:
+1. Install VS Code and the PlatformIO IDE extension and open the folder that contains `platformio.ini`.
+2. In the PlatformIO terminal:
 
 ```sh
 pio settings set enable_telemetry No
@@ -97,164 +108,168 @@ pio run -e esp32-sim -t upload
 pio device monitor -b 115200
 ```
 
-Beklenen çıktı (her 10 saniyede bir):
+Expected output (every 10 seconds):
 
 ```text
-# SmartBox 0.2.0-dev - storage conditions prototype
+# SmartBox 0.3.0-dev - storage conditions prototype
 # Wake-up #1
-{"schema_version":"1.0","firmware_version":"0.2.0-dev","simulated":true, ... "status":"monitoring", ...}
+{"schema_version":"1.0","firmware_version":"0.3.0-dev","simulated":true, ... "status":"monitoring", ...}
 # Deep sleep for 10 s
-# SmartBox 0.2.0-dev - storage conditions prototype
+# SmartBox 0.3.0-dev - storage conditions prototype
 # Wake-up #2
 ...
 ```
 
-`Wake-up` numarasının her seferinde artması, RTC belleğinin uykuda korunduğunu gösterir.
-USB kablosu veri desteklemelidir.
+The `Wake-up` number going up each time shows that RTC memory is kept during sleep.
+The USB cable must support data.
 
-### B. Gerçek sensörlerle
+### B. With real sensors
 
-Önce `docs/HARDWARE.md` bağlantılarını kontrol edin, sonra:
+First check the connections in `docs/HARDWARE.md`, then:
 
 ```sh
 pio run -e esp32-hardware -t upload
 pio device monitor -b 115200
 ```
 
-Sensör yoksa sahte veri üretilmez, `sensor_fault` görülür. BMP280 veya ekranın
-olmaması sıcaklık/nem izlemeyi durdurmaz. MQ-135 ve batarya ölçümü varsayılan kapalıdır.
+Without a sensor no fake data is produced; you see `sensor_fault`. A missing BMP280 or display
+does not stop temperature/humidity monitoring. The MQ-135 and the battery reading are off by default.
 
-### C. Bilgisayarda test (ESP32 gerekmez)
+**Safety:** never power the board from USB and from the battery boost output (VIN) at the same
+time. Disconnect the battery before uploading over USB.
 
-Python 3 ve bir C++17 derleyicisi gerekir (g++, clang++ veya zig).
+### C. Test on a PC (no ESP32 needed)
+
+Requires Python 3 and a C++17 compiler (g++, clang++ or zig).
 
 ```sh
 python tools/test_native.py
 ```
 
-Windows'ta derleyici yoksa: `pip install ziglang`, ardından içinde
-`@python -m ziglang c++ %*` yazan bir `zigcxx.cmd` dosyası oluşturup `CXX` ortam
-değişkenini bu dosyanın yoluna ayarlayın. Klasör yolunda Türkçe karakter varsa
-projeyi İngilizce karakterli bir yola kopyalayıp orada çalıştırın.
-Bu test donanımdan bağımsız C++ çekirdeğini çalıştırır; I2C/ADC/Wi-Fi ve pil
-tüketimini doğrulamaz.
+On Windows without a compiler: `pip install ziglang`, then create a `zigcxx.cmd` file containing
+`@python -m ziglang c++ %*` and set the `CXX` environment variable to its path. If the folder
+path contains non-English characters, copy the project to a path with English characters and
+run it there. This test runs the hardware-independent C++ core (currently 62/62 tests); it does
+not check I2C/ADC/Wi-Fi or power consumption.
 
-## 3. Ayarlar
+## 3. Settings
 
 `config/AppConfig.h`:
 
-| Ayar | Değer | Anlamı |
+| Setting | Value | Meaning |
 |---|---:|---|
-| Sıcaklık alt / üst sınır | 0 / 8 °C | Soğuk saklama için örnek değer |
-| Sıcaklık histerezisi | 0,5 °C | Uyarının kalkması için gereken geri dönüş payı |
-| Nem alt / üst sınır | %20 / %95 RH | Örnek değer |
-| Nem histerezisi | 3 puan | Ör. yüksek nem uyarısı %92 ve altında kalkabilir |
-| Uyarı için art arda ölçüm | **2** | `readingsToRaise` — 1 = hemen, 3 ≈ 60 dk |
-| Uyarının kalkması için art arda normal ölçüm | **2** | `readingsToClear` |
-| Uyanma aralığı | 30 dk | `kWakeIntervalMinutes` |
-| Gaz ölçümü | her 2. uyanış (60 dk) | `kGasEveryNthWake` |
-| OLED açık kalma | 10 s | `kScreenOnMs` |
-| Verinin eski sayılması | 15 s | Yalnız Wi-Fi demo döngüsünde kullanılır |
+| Temperature low / high limit | 0 / 8 °C | Example value for cold storage |
+| Temperature hysteresis | 0.5 °C | How far the value must come back before the warning clears |
+| Humidity low / high limit | 20 / 95 % RH | Example value |
+| Humidity hysteresis | 3 points | e.g. a high-humidity warning can clear at 92 % or below |
+| Readings in a row to raise a warning | **2** | `readingsToRaise` — 1 = at once, 3 ≈ 60 min |
+| Normal readings in a row to clear it | **2** | `readingsToClear` |
+| Wake-up interval | 30 min | `kWakeIntervalMinutes` |
+| Gas reading | every 2nd wake-up (60 min) | `kGasEveryNthWake` |
+| Gas warm-up after power-on | 30 min | `kGasWarmupMinutes` (5 min in the fast profiles) |
+| OLED on-time | 10 s | `kScreenOnMs` |
+| Data counted as stale | 15 s | Only used by the Wi-Fi demo loop |
 
-Sınırlar gıda türüne göre doğrulanmış değildir; test aşamasında belirlenecektir.
+The limits are not validated for specific foods.
 
-`config/DeviceConfig.h` pinleri, I2C adreslerini ve özellik anahtarlarını içerir:
+`config/DeviceConfig.h` contains the pins, I2C addresses and feature switches:
 
-| Anahtar | Varsayılan | İşlev |
+| Switch | Default | Function |
 |---|---:|---|
-| `SMARTBOX_SIMULATION` | 1 | Örnek veri kaynağı |
-| `SMARTBOX_OLED` | 0 | `esp32-hardware` profilinde 1 |
-| `SMARTBOX_WIFI` | 0 | Yalnız `esp32-wifi-demo`: yerel HTTP API |
-| `SMARTBOX_MQ135` | 0 | Gerçek MQ-135 ısıtıcı ve ADC kolu |
-| `SMARTBOX_MQ_WIRING_CONFIRMED` | 0 | MQ-135 kablolaması kontrol edilmeden derlemeyi engeller |
-| `SMARTBOX_BATTERY_ADC` | 0 | Harici bölücü üzerinden batarya gerilimi |
+| `SMARTBOX_SIMULATION` | 1 | Sample data source |
+| `SMARTBOX_OLED` | 0 | 1 in the `esp32-hardware` profile |
+| `SMARTBOX_WIFI` | 0 | Only `esp32-wifi-demo`: local HTTP API |
+| `SMARTBOX_MQ135` | 0 | Real MQ-135 heater and ADC input |
+| `SMARTBOX_MQ_WIRING_CONFIRMED` | 0 | Stops the build until the MQ-135 wiring has been checked |
+| `SMARTBOX_BATTERY_ADC` | 0 | Battery voltage through an external divider |
 
-Özellikleri `platformio.ini` içindeki ortamın `build_flags` alanına `-DANAHTAR=1`
-yazarak açın. MQ-135, Wi-Fi demo profiliyle birlikte kullanılamaz (derleme durur).
+Turn features on with `-DSWITCH=1` in the `build_flags` of the profile in `platformio.ini`.
+The MQ-135 cannot be used together with the Wi-Fi demo profile (the build stops).
 
-## 4. Deneme senaryosu (`esp32-sim`)
+## 4. Demo scenario (`esp32-sim`)
 
-Senaryo **ölçüm sırasına göre** ilerler ve 16 ölçümde bir tekrar eder
-(cihazda 10 s'de bir ölçüm → ~3 dakika):
+The scenario advances **by reading number** and repeats every 16 readings
+(one reading every 10 s on the device → ~3 minutes):
 
-| Ölçüm no. | Örnek olay | Beklenen durum |
+| Reading no. | Example event | Expected status |
 |---|---|---|
-| 1–2 | 4 °C, %65 RH | `monitoring` |
-| 3 | Tek seferlik 10 °C | `monitoring` (kısa sıçrama yok sayılır) |
-| 5–7 | 10 °C | 6. ölçümde `condition_warning` |
-| 8–9 | Yeniden 4 °C | 9. ölçümde `monitoring` |
-| 10 | Sıcaklık okunamadı | `sensor_fault` |
-| 11 | Geçerli veri | `monitoring` |
-| 12–14 | Nem %98 | 13. ölçümde `condition_warning` |
-| 15–16 | Nem %65 | 16. ölçümde `monitoring` |
+| 1–2 | 4 °C, 65 % RH | `monitoring` |
+| 3 | A single 10 °C | `monitoring` (a short spike is ignored) |
+| 5–7 | 10 °C | `condition_warning` on reading 6 |
+| 8–9 | Back to 4 °C | `monitoring` on reading 9 |
+| 10 | Temperature cannot be read | `sensor_fault` |
+| 11 | Valid data | `monitoring` |
+| 12–14 | Humidity 98 % | `condition_warning` on reading 13 |
+| 15–16 | Humidity 65 % | `monitoring` on reading 16 |
 
-## 5. MQTT ile gönderme (`esp32-bench-mqtt`)
+## 5. Sending with MQTT (`esp32-bench-mqtt`)
 
-1. `config/secrets.example.h` dosyasını `config/secrets.h` olarak kopyalayın ve doldurun:
-   Wi-Fi adı/parolası (2,4 GHz, WPA2; telefon hotspot'u uygundur, eduroam çalışmaz),
-   broker adresi, port, kullanıcı adı/parola ve broker'ın CA sertifikası (PEM).
-   `secrets.h` `.gitignore` kapsamındadır; parolalar gruba yazılmaz, koda girmez.
-2. Yükleyin ve izleyin:
+1. Copy `config/secrets.example.h` to `config/secrets.h` and fill it in: Wi-Fi name/password
+   (2.4 GHz, WPA2; a phone hotspot works, eduroam does not), broker address, port,
+   username/password and the broker's CA certificate (PEM). `secrets.h` is in `.gitignore`;
+   passwords are never posted in a group chat and never go into the code.
+2. Upload and watch:
 
 ```sh
 pio run -e esp32-bench-mqtt -t upload
 pio device monitor -b 115200
 ```
 
-Beklenen çıktı (her 60 s'de bir):
+Expected output (every 60 s):
 
 ```text
 # Wake-up #1
-{"schema_version":"1.0","firmware_version":"0.2.0-dev","device_id":"p11-box-24A1609C2B3C","trigger":"timer","simulated":false, ...}
+{"schema_version":"1.0","firmware_version":"0.3.0-dev","device_id":"p11-box-24A1609C2B3C","trigger":"timer","simulated":false, ...}
 # Wi-Fi: connected, IP 192.168.1.23 (2150 ms)
 # MQTT: connecting to <broker>:8883 (TLS) as p11-box-24A1609C2B3C
 # MQTT: published to p11/box/p11-box-24A1609C2B3C/telemetry, PUBACK received
 # Deep sleep for 60 s
 ```
 
-`PUBACK received` = broker mesajı aldı ve onayladı. Hata satırları:
-`Wi-Fi: no connection` (ağ adı/parola, 2,4 GHz), `connect failed (error -X, broker code 5)`
-(5 = kullanıcı adı/parola reddedildi; negatif hata = ağ/TLS/sertifika sorunu),
-`no PUBACK` (broker onay vermedi). `device_id` ESP32'nin MAC adresinden üretilir,
-resetten sonra değişmez. CA sertifikası boş bırakılırsa TLS kullanılmaz (yalnız yerel
-test broker'ı, port 1883). Her adımın süre sınırı vardır (Wi-Fi 15 s, broker 5 s);
-ağ yoksa kart vazgeçip uyur.
+`PUBACK received` = the broker received and confirmed the message. Error lines:
+`Wi-Fi: no connection` (network name/password, 2.4 GHz), `connect failed (error -X, broker code 5)`
+(5 = username/password rejected; a negative error = network/TLS/certificate problem),
+`no PUBACK` (the broker did not confirm). The `device_id` is built from the ESP32's MAC address
+and does not change after a reset. Without a CA certificate TLS is not used (local test broker
+only, port 1883). Every step has a time limit (Wi-Fi 15 s, broker 5 s); without a network the
+board gives up and sleeps.
 
-## 6. Wi-Fi demo (yerel API)
+## 6. Wi-Fi demo (local API)
 
-`config/secrets.example.h` dosyasını `config/secrets.h` olarak kopyalayıp SSID ve
-parolayı yalnız kendi bilgisayarınızda girin (dosya `.gitignore` kapsamındadır).
+Copy `config/secrets.example.h` to `config/secrets.h` and enter the SSID and password only on
+your own computer (the file is in `.gitignore`).
 
 ```sh
 pio run -e esp32-wifi-demo -t upload
 pio device monitor -b 115200
 ```
 
-Telefon aynı ağdayken seri portta yazılan adresi açın: `http://CIHAZ_IP/api/v1/status`.
-Kimlik doğrulama ve TLS yoktur; yalnız güvenilen yerel ağda gösterim içindir.
-Ürünün asıl haberleşmesi MQTT olacaktır (Hafta 3 ekip kararı).
+With the phone on the same network, open the address printed on the serial port:
+`http://DEVICE_IP/api/v1/status`. There is no authentication and no TLS; it is only for demos
+on a trusted local network. The product itself communicates over MQTT (team decision, Week 3).
 
-## 7. Proje yapısı
+## 7. Project structure
 
-| Konum | Sorumluluk |
+| Location | Responsibility |
 |---|---|
-| `src/main.cpp` | Derin uyku döngüsü (ve Wi-Fi demo döngüsü) |
-| `src/SensorService.*` | AHT20/BMP280 okuma, MQ-135 ısıtma + okuma, örnek veri |
-| `src/DisplayService.*` | OLED ve açık kalma süresi |
-| `src/MqttService.*` | Wi-Fi + MQTT ile tek mesaj gönderme (QoS 1, PUBACK bekleme), cihaz kimliği |
-| `src/NetworkService.*` | Yalnız Wi-Fi demo: yerel HTTP API |
-| `lib/SmartBoxCore/src/SmartBoxCore.*` | Veri doğrulama, "art arda N ölçüm" kuralı, histerezis, durumlar, RTC'ye kaydetme |
-| `lib/SmartBoxCore/src/Telemetry.cpp` | Sabit tamponla JSON üretimi |
-| `config/` | Sınırlar, süreler, pinler; `secrets.h` = yerel Wi-Fi ve broker bilgileri (git'e girmez) |
-| `test/native/`, `tools/` | Bilgisayar testleri ve senaryo aracı |
-| `docs/` | Bağlantılar, mimari, JSON biçimi, doğrulama |
+| `src/main.cpp` | Deep-sleep cycle (and the Wi-Fi demo loop) |
+| `src/SensorService.*` | AHT20/BMP280 reading, MQ-135 heating + reading, battery voltage, sample data |
+| `src/DisplayService.*` | OLED and its on-time |
+| `src/MqttService.*` | Wi-Fi + MQTT sending (QoS 1, wait for PUBACK) with the offline queue, device ID |
+| `src/NetworkService.*` | Wi-Fi demo only: local HTTP API |
+| `lib/SmartBoxCore/src/SmartBoxCore.*` | Data validation, "N readings in a row" rule, hysteresis, gas rule, states, RTC save |
+| `lib/SmartBoxCore/src/Telemetry.cpp` | JSON output with a fixed buffer |
+| `lib/SmartBoxCore/src/OfflineQueue.h` | Queue of unsent readings in RTC memory |
+| `config/` | Limits, timings, pins; `secrets.h` = local Wi-Fi and broker details (never in git) |
+| `test/native/`, `tools/` | PC tests and scenario tool |
+| `docs/` | Wiring, architecture, JSON format, validation, photos |
+| `validation/` | Lab and field test records |
 
-## 8. Doğrulama ve sonraki adımlar
+## 8. Validation and next steps
 
-Çalıştırılan kontroller `docs/VALIDATION.md` içindedir (56/56 test, 6/6 ESP32
-derlemesi). Derleme başarısı gerçek donanım testi değildir. İlk masa denemesi
-sırası: USB ile ESP32 (`esp32-sim`) → AHT20/BMP280 → OLED → batarya ve MQ-135
-(ayrı besleme incelemesiyle).
+The checks are described in `docs/VALIDATION.md` and the test records in `validation/`
+(PC tests 62/62; all ESP32 profiles build). A successful build is not a hardware test.
 
-Sonraki adımlar: uzak broker ile uçtan uca test (ESP32 → broker → REST API → uygulama), gerçek
-kartta akım ölçümü ve pil ömrü hesabı, MQ-135 kararlılık deneyi.
+Next steps: upload the offline queue to the box together with the backend change (after the
+demo), measure the current while awake and asleep to calculate the battery life, a longer
+refrigerator run down to about 4 °C, and a gas test with real food.
