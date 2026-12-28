@@ -106,7 +106,7 @@ only for demos. The MQ-135 is blocked in this profile at build time.
 2. ~~Add MQTT sending (TLS, QoS 1, topic/JSON format with the backend team).~~ Done and tested
    end to end (23.12.2026).
 3. If Wi-Fi cannot connect, the reading is stored in the offline queue (up to 6) and sent later.
-   The queue is written and tested on a PC but not uploaded to the box yet.
+   Tested on the real box on 28.12.2026.
 4. There is no real-time clock; the backend adds the time stamp (`received_at − sample_age_ms`).
 5. Measure the real currents and recalculate the energy budget.
 6. Check by experiment whether 90 s of heating is enough for the MQ-135.

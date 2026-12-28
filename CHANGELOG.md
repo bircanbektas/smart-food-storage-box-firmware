@@ -209,9 +209,9 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - Limits: a reset or power loss empties the queue; a message whose PUBACK is lost may arrive twice.
 - Tests: **62/62** (new: queue order, full queue, too-long message, age rewrite, longest real message fits);
   all profiles build.
-- **Status: not uploaded to the box yet.** The box still runs the previous firmware (fast +
-  battery profile). Before uploading: test on the real board (switch the hotspot off for a few
-  minutes, check that the readings arrive afterwards) and the backend change above.
+- **Status: on the box since 28.12.2026.** Tested with the hotspot switched off: 2 readings stored
+  and sent later, none lost (`validation/offline-queue-test-2026-12-28.md`). The time of late
+  readings is only correct in the app after the backend change above.
 
 ### Step 10 – battery level on the OLED (28.12.2026)
 - Bottom right of the display: battery level, e.g. `Bat 75%` (only with `SMARTBOX_BATTERY_ADC=1`).
@@ -219,8 +219,7 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
   (`lib/SmartBoxCore/src/BatteryPercent.h`); it reads too high while charging. The JSON is
   unchanged (`battery_v` only).
 - Tests: **63/63**. Checked on the real box: 3.99 V, level shown on the display, reading sent (PUBACK).
-- **On the box for the demo:** the firmware from the refrigerator test plus this display change.
-  The offline queue (step 9) is still not on the box.
+- On the box since 28.12.2026, together with the offline queue (step 9).
 
 ### Next steps
 - End-to-end test with the remote broker: ESP32 → broker (Umut) → REST API (Mert) → app (Ibrahim).

@@ -97,4 +97,4 @@ For the phone-hotspot test, use the team's EMQX Cloud broker on port 8883 with T
 - A reset or power loss empties the queue. The number of dropped readings is printed on the
   serial port only.
 - Backend side: implemented and tested with generated messages by Umut (27.12.2026), not live yet.
-  Firmware side: committed, not uploaded to the box yet. Both go live after the demo.
+  Firmware side: on the box and tested since 28.12.2026.

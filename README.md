@@ -70,11 +70,12 @@ wake up (every 30 min) → read temperature/humidity/pressure → (every 2nd wak
 
 **Tested (December 2026):** real broker (EMQX, TLS) → backend → web app end to end (23.12);
 overnight test with the 30 min cycle, 18/18 readings (23./24.12); running on battery in the
-closed enclosure (26.12); home refrigerator test, none of 27 readings lost (26./27.12).
+closed enclosure (26.12); home refrigerator test, none of 27 readings lost (26./27.12);
+offline queue, 2 readings stored without a connection and sent later (28.12).
 Details in `validation/`.
 
-**Limits of this version:** the offline queue is written and passes the PC tests but is not
-uploaded to the box yet; with the firmware on the box, a reading that cannot be sent is lost.
+**Limits of this version:** the offline queue holds at most 6 readings, and a reset or power loss
+empties it; late readings show the correct time in the app only after a backend change.
 There is no food-spoilage classification or shelf-life estimate; battery life (target ≥ 2 weeks)
 is only calculated, not measured. The `monitoring` status only says that the storage
 conditions are inside the limits; it does not mean "the food is safe to eat". The MQ-135 value
@@ -270,6 +271,5 @@ on a trusted local network. The product itself communicates over MQTT (team deci
 The checks are described in `docs/VALIDATION.md` and the test records in `validation/`
 (PC tests 63/63; all ESP32 profiles build). A successful build is not a hardware test.
 
-Next steps: upload the offline queue to the box together with the backend change (after the
-demo), measure the current while awake and asleep to calculate the battery life, a longer
+Next steps: check the time of late readings with the backend change, measure the current while awake and asleep to calculate the battery life, a longer
 refrigerator run down to about 4 °C, and a gas test with real food.
