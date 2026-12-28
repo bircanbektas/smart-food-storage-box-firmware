@@ -213,6 +213,15 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
   battery profile). Before uploading: test on the real board (switch the hotspot off for a few
   minutes, check that the readings arrive afterwards) and the backend change above.
 
+### Step 10 – battery level on the OLED (28.12.2026)
+- Bottom right of the display: battery level, e.g. `Bat 75%` (only with `SMARTBOX_BATTERY_ADC=1`).
+  It is estimated from the voltage with a typical Li-ion SOC-OCV table in 5 % steps
+  (`lib/SmartBoxCore/src/BatteryPercent.h`); it reads too high while charging. The JSON is
+  unchanged (`battery_v` only).
+- Tests: **63/63**. Checked on the real box: 3.99 V, level shown on the display, reading sent (PUBACK).
+- **On the box for the demo:** the firmware from the refrigerator test plus this display change.
+  The offline queue (step 9) is still not on the box.
+
 ### Next steps
 - End-to-end test with the remote broker: ESP32 → broker (Umut) → REST API (Mert) → app (Ibrahim).
 - Then enable `SMARTBOX_MQTT` in `esp32-hardware` (30 min cycle).

@@ -1,5 +1,6 @@
 #include "DisplayService.h"
 #include "AppConfig.h"
+#include <BatteryPercent.h>
 #include <Arduino.h>
 
 #if SMARTBOX_OLED
@@ -118,7 +119,12 @@ void DisplayService::tick(const smartbox::Monitor& monitor, uint32_t now) {
     case smartbox::GasState::Disabled: default: snprintf(line, sizeof(line), "Gas: off"); break;
     }
     display_.print(line);
-    if (s.simulated) { display_.setCursor(display_.width() - 6 * 4, 24); display_.print("DEMO"); }
+    // Right side of line 3: "DEMO" for sample data, otherwise the battery level, e.g. "Bat 85%"
+    line[0] = '\0';
+    if (s.simulated) { snprintf(line, sizeof(line), "DEMO"); }
+    else if (smartbox::validBattery(s.batteryV)) { snprintf(line, sizeof(line), "Bat %d%%", smartbox::batteryPercent(s.batteryV.value)); }
+    display_.setCursor(display_.width() - 6 * static_cast<int>(strlen(line)), 24);
+    display_.print(line);
     display_.display();
     display_.ssd1306_command(SSD1306_DISPLAYON); // on only now that the values are drawn
 #else

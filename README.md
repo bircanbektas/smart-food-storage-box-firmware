@@ -149,7 +149,7 @@ python tools/test_native.py
 On Windows without a compiler: `pip install ziglang`, then create a `zigcxx.cmd` file containing
 `@python -m ziglang c++ %*` and set the `CXX` environment variable to its path. If the folder
 path contains non-English characters, copy the project to a path with English characters and
-run it there. This test runs the hardware-independent C++ core (currently 62/62 tests); it does
+run it there. This test runs the hardware-independent C++ core (currently 63/63 tests); it does
 not check I2C/ADC/Wi-Fi or power consumption.
 
 ## 3. Settings
@@ -268,7 +268,7 @@ on a trusted local network. The product itself communicates over MQTT (team deci
 ## 8. Validation and next steps
 
 The checks are described in `docs/VALIDATION.md` and the test records in `validation/`
-(PC tests 62/62; all ESP32 profiles build). A successful build is not a hardware test.
+(PC tests 63/63; all ESP32 profiles build). A successful build is not a hardware test.
 
 Next steps: upload the offline queue to the box together with the backend change (after the
 demo), measure the current while awake and asleep to calculate the battery life, a longer
