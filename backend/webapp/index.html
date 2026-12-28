@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060D10">
+  <title>Smart Box</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/scene.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/live.css">
+  <link rel="stylesheet" href="css/freshness.css">
+  <link rel="preload" as="image" href="img/night-glass.webp">
+  <link rel="preload" as="image" href="img/night-lid.webp">
+  <script src="js/nav.js"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F1B1E'/%3E%3Cg fill='none' stroke='white' stroke-width='2'%3E%3Crect x='6' y='10' width='20' height='13' rx='3'/%3E%3Cpath d='M6 15h20M14 19h4'/%3E%3C/g%3E%3C/svg%3E">
+</head>
+<body>
+  <section id="scene" class="scene home" data-state="wait">
+    <canvas id="air" class="air" aria-hidden="true"></canvas>
+    <div class="hero">
+      <header class="top">
+        <span>Smart Box</span>
+        <a id="battery" class="battery" href="config.html" hidden><svg viewBox="0 0 27 14" aria-hidden="true"><rect x=".75" y=".75" width="22.5" height="12.5" rx="3.5"/><path d="M25.5 5v4"/><rect id="battery-fill" class="fill" x="3" y="3" width="0" height="8" rx="1.5"/></svg><span id="battery-text"></span></a>
+        <a id="bell" class="icon-btn" href="alerts.html" aria-label="Alerts and notifications">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+      </a>
+      </header>
+      <h1 id="say-title" class="status" aria-live="polite">Loading…</h1>
+      <p id="seen" class="seen"></p>
+      <p id="mock-note" class="mock-note" hidden>Test mode: saved example, not live data.</p>
+      <a id="temp-row" class="temp" href="history.html">
+        <span>
+          <span id="temp-name" class="name">Temperature in the box</span>
+          <b><span id="temp-value">--</span><small>°C</small></b>
+          <span id="temp-sub" class="words"></span>
+        </span>
+        <span id="temp-rail" class="scale none" aria-hidden="true"><span class="high" id="temp-high"></span><span class="low" id="temp-low"></span><i></i></span>
+      </a>
+    </div>
+    <a id="box-link" class="box-link" href="items.html" aria-label="Open the box: items"><div id="box" class="box"></div></a>
+    <a id="holds" class="holds" href="items.html" hidden></a>
+  </section>
+
+  <main class="sheet">
+    <section class="pair">
+      <a id="hum-row" class="tile beam" href="history.html" style="--c: var(--hum)">
+        <span class="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.300 6 11a6 6 0 0 1-12 0c0-4.700 6-11 6-11z"/></svg>Humidity</span>
+        <b id="hum-value">-- %</b>
+        <span id="hum-rail" class="rail none" aria-hidden="true"><i></i></span>
+        <small id="hum-sub"></small>
+      </a>
+      <a id="gas-row" class="tile beam" href="history.html" style="--c: var(--gas)">
+        <span class="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg>Gas</span>
+        <b id="gas-value">--</b>
+        <span class="air-lines" aria-hidden="true"><svg id="gas-wave" class="breeze none" viewBox="0 0 150 22" preserveAspectRatio="xMinYMid slice" aria-hidden="true"><g><path d="M-34 7 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0"/><path d="M-34 15 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0 q8.5-5 17 0t17 0"/></g></svg></span>
+        <small id="gas-sub"></small>
+      </a>
+    </section>
+
+    <section id="ai-card" class="ai">
+      <h2>AI Recommendation</h2>
+      <p id="ai-summary" class="ai-summary busy-text" aria-live="polite">Preparing storage advice…</p>
+      <a id="ai-fresh" class="ai-fresh" hidden>
+        <span class="top-line"><span id="ai-fresh-item"></span><b id="ai-fresh-word"></b></span>
+        <span class="bar" aria-hidden="true"><i></i></span>
+        <small id="ai-fresh-reason"></small>
+      </a>
+      <p id="ai-based" class="ai-line"></p>
+      <div class="ai-foot">
+        <span id="ai-disclaimer">Storage guidance only. This is not a food-safety check.</span>
+        <button id="ai-refresh" type="button" class="pill" hidden>Refresh</button>
+      </div>
+      <p id="ai-note" class="ai-line" role="status" hidden></p>
+    </section>
+  </main>
+
+  <nav class="nav" aria-label="Main">
+    <a class="active" aria-current="page" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 12 4l8 5.5V20H4z"/><path d="M4 13h16"/></svg>Home</a>
+    <a href="items.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5c-3.8-2.6-8 0-7.5 4.8C5 18 8.5 20.5 12 19c3.5 1.5 7-1 7.500-5.7C20 8.500 15.800 5.900 12 8.500z"/><path d="M12 8.500C12 6 13.200 4.300 15 3.500"/></svg>Items</a>
+    <a href="config.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Config</a>
+  </nav>
+  <script type="module" src="js/home.js"></script>
+</body>
+</html>

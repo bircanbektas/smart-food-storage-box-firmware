@@ -1,0 +1,13 @@
+{
+  "device_id": "p11-box-08A6F747F610",
+  "count": 1,
+  "items": [
+    {
+      "id": 3,
+      "name": "Strawberries",
+      "quantity_g": 250,
+      "added_at": "2026-12-14T09:00:00Z",
+      "removed_at": "2026-12-16T09:00:00Z"
+    }
+  ]
+}

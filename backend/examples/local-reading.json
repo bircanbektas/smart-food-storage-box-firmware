@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "firmware_version": "0.2.0-dev",
+  "device_id": "p11-box-local-demo",
+  "trigger": "timer",
+  "simulated": true,
+  "uptime_ms": 2339,
+  "sequence": 59,
+  "status": "condition_warning",
+  "alarm_mask": 2,
+  "sample_age_ms": 2085,
+  "temperature_c": 21.87,
+  "humidity_rh": 35.53,
+  "pressure_hpa": 1013.54,
+  "battery_v": null,
+  "gas": {"state": "raw_only", "raw_adc": 275, "unit": "adc_count"},
+  "assessment": "storage_conditions_only",
+  "food_safety_verified": false
+}

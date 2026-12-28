@@ -1,0 +1,18 @@
+{
+  "device_id": "p11-box-demo-1",
+  "state": "ready",
+  "source": "rules",
+  "summary": "Temperature and humidity are within the set limits. Keep the lid closed.",
+  "inputs": {
+    "item": null,
+    "reading_received_at": "2026-12-22T19:22:53.129287Z",
+    "temperature_c": 4.6,
+    "humidity_rh": 62.3,
+    "gas_state": "warming",
+    "gas_rising": false,
+    "alarm_mask": 0
+  },
+  "disclaimer": "Storage guidance only. This is not a food-safety check.",
+  "generated_at": "2026-12-22T19:22:53.132125Z",
+  "refresh_available_at": "2026-12-22T19:27:53.132125Z"
+}

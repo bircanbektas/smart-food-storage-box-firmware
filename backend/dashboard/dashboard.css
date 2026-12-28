@@ -1,0 +1,60 @@
+/* Projector panel. 1rem = 16px on a 1920 x 1080 screen; everything scales with the screen. */
+:root {
+  color-scheme: dark; --bg: #060D10; --card: #0F1B1E; --line: #24393E; --ink: #F4FAF8; --ink-2: #C6D7D4; --muted: #A5B9B6;
+  --ok: #5FF0AE; --hot: #FFA95E; --temp: #6FE3D0; --hum: #82BCFF; --gas: #C6A8FF;
+  font-size: min(calc(100vw / 120), calc(100vh / 67.5));
+}
+* { box-sizing: border-box; }
+body { margin: 0; overflow-x: hidden; background: var(--bg); color: var(--ink); font-family: "SF Pro Display", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, p, ol { margin: 0; padding: 0; font-weight: inherit; }
+.scene { height: 100vh; min-height: 34rem; display: grid; grid-template-columns: 1fr 47.5rem; gap: 3rem; padding: 2.75rem 2.75rem 2.75rem 4.5rem; }
+.scene .air { width: 62%; }
+
+/* left: the window into the box */
+#path, #seen { position: relative; z-index: 3; }
+.window { position: relative; display: flex; flex-direction: column; min-width: 0; }
+#path { display: flex; align-items: center; list-style: none; font-size: 1.5rem; font-weight: 600; margin: 1rem 0 2.2rem; }
+#path li { opacity: 0.55; }
+#path li.on { opacity: 1; }
+#path li + li::before { content: ""; display: inline-block; vertical-align: middle; width: 5.4rem; height: 0.19rem; margin: 0 1rem; border-radius: 1rem;
+  background: radial-gradient(circle, var(--ok) 0 0.36rem, transparent 0.4rem) 50% 50% / 2.7rem 1rem repeat-x, linear-gradient(var(--line), var(--line)); background-size: 0 0, auto; }
+/* Dots run along the path while data comes in. */
+#path li.on + li.on::before { height: 0.8rem; background-size: 2.7rem 0.8rem, 100% 0.19rem; background-position: 0 50%, 0 50%; background-repeat: repeat-x, no-repeat; animation: flow 1.5s linear infinite; }
+@keyframes flow { to { background-position: 2.7rem 50%, 0 50%; } }
+h1 { position: relative; z-index: 3; font-size: 5.4rem; line-height: 1.05; font-weight: 650; letter-spacing: -0.035em; }
+h1 span { display: block; }
+#say-title { color: var(--accent); transition: color 400ms ease; }
+#seen { margin-top: 1.1rem; font-size: 1.65rem; font-weight: 500; color: var(--ink-2); min-height: 1.4em; font-variant-numeric: tabular-nums; }
+.window .box { position: absolute; left: 50%; bottom: 3.4rem; width: min(94%, 52rem, calc((100vh - 29rem) * 1.469)); translate: -50% 0; }
+
+/* right: measured values and the AI recommendation */
+.panel { position: relative; z-index: 3; min-height: 0; display: flex; flex-direction: column; padding-top: 2.1rem; border-radius: 2.75rem; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+.plot { flex: 1.15 1 0; min-height: 0; display: flex; flex-direction: column; margin-bottom: 0.8rem; }
+#hum-row { flex-grow: 1; }
+.plot header, .gas { display: flex; justify-content: space-between; align-items: center; padding: 0 2.6rem; }
+.panel h2 { font-size: 1.7rem; font-weight: 500; color: var(--ink-2); }
+.panel small { display: block; margin-top: 0.1rem; font-size: 1.25rem; color: var(--muted); }
+.panel b { font-size: 3.9rem; line-height: 1; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.panel .alert b, .panel .alert small { color: var(--hot); }
+.panel .alert small { font-weight: 600; }
+.plot svg { flex: 1 1 0; min-height: 0; width: 100%; }
+.gas { min-height: 6.4rem; margin: 0 2.6rem; padding: 0; border-top: 0.12rem solid var(--line); }
+.gas b { font-size: 2.8rem; }
+.ai { padding: 1.6rem 2.6rem 1.8rem; border-top: 0.12rem solid var(--line); background: #142327; }
+.ai h2 { display: flex; justify-content: space-between; gap: 1.5rem; font-size: 1.3rem; font-weight: 600; color: var(--muted); }
+#ai-summary { min-height: 2.6em; margin-top: 0.6rem; font-size: 1.95rem; line-height: 1.3; font-weight: 500; letter-spacing: -0.01em; text-wrap: pretty; }
+#ai-fresh { margin-top: 0.7rem; font-size: 1.4rem; font-weight: 600; color: var(--ok); }
+#ai-fresh.warn { color: var(--hot); }
+#ai-fresh.unknown { color: var(--muted); }
+#ai-fresh[hidden] { display: none; }
+#ai-disclaimer { margin-top: 0.8rem; font-size: 1.2rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { #path li::before { animation: none !important; } }
+/* A phone or a narrow window: one column. */
+@media (max-aspect-ratio: 1/1) {
+  :root { font-size: min(calc(100vw / 52), 16px); }
+  .scene { display: block; height: auto; padding: 2rem 2rem 2rem; }
+  .scene .air { width: 100%; }
+  .window .box { position: relative; left: 0; bottom: 0; margin: 2rem auto; translate: 0 0; width: 40rem; }
+  .plot { flex: none; height: 19rem; }
+}

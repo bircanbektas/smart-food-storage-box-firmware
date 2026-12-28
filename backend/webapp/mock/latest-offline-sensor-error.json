@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "firmware_version": "0.2.0-dev",
+  "device_id": "p11-box-001",
+  "trigger": "timer",
+  "simulated": true,
+  "uptime_ms": 2339,
+  "sequence": 59,
+  "status": "sensor_fault",
+  "alarm_mask": 0,
+  "sample_age_ms": 2085,
+  "temperature_c": null,
+  "humidity_rh": null,
+  "pressure_hpa": 1013.54,
+  "battery_v": 3.85,
+  "gas": {
+    "state": "raw_only",
+    "raw_adc": 275,
+    "unit": "adc_count"
+  },
+  "assessment": "storage_conditions_only",
+  "food_safety_verified": false,
+  "received_at": "2026-12-07T16:32:00Z",
+  "last_seen_minutes": 60,
+  "connection_status": "offline",
+  "sensor_error": true,
+  "battery_percentage": null,
+  "freshness_status": null
+}

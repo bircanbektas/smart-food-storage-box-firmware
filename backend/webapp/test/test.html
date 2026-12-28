@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>format.js tests</title></head>
+<body>
+<pre id="out">running…</pre>
+<script type="module">
+import { batteryView, alarmTexts, statusView, connectionText, numberText, gasView, adviceChips, historyRow, gasListText, gasStatusText, inLastHours, tileText, gasRisingText, tileSub, itemText, daysAgo, meterAt, alertCards, headline, historyHeadline, countText, conditionsView, freshnessView } from '../js/format.js';
+import { foodPicture, FOOD_PICTURES } from '../js/box.js';
+import { drawChart } from '../js/chart.js';
+
+const L = { tempLowC: 0, tempHighC: 8, humLowRh: 20, humHighRh: 95 };
+const results = [];
+function test(name, fn) {
+  try { fn(); results.push(`PASS ${name}`); }
+  catch (e) { results.push(`FAIL ${name}: ${e.message}`); }
+}
+function eq(a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} !== ${JSON.stringify(b)}`); }
+
+test('no alarms -> no texts', () => eq(alarmTexts(0, L), []));
+test('mask 18 = gas rising + too warm, gas first', () =>
+  eq(alarmTexts(18, L), ['Gas level in the box is rising', 'Too warm (above 8 °C)']));
+test('all 5 bits -> 5 texts', () => eq(alarmTexts(31, L).length, 5));
+test('missing mask is treated as 0', () => eq(alarmTexts(undefined, L), []));
+
+test('status ok', () => eq(statusView({ status: 'monitoring', alarm_mask: 0 }, L).tone, 'ok'));
+test('status warning', () => eq(statusView({ status: 'condition_warning', alarm_mask: 2 }, L).tone, 'warn'));
+test('sensor error wins over warnings', () =>
+  eq(statusView({ status: 'sensor_fault', alarm_mask: 2, sensor_error: true }, L).title, 'Sensor error'));
+
+test('recent, 2 min', () => eq(connectionText({ connection_status: 'recent', last_seen_minutes: 2 }), { offline: false, text: 'Updated 2 min ago' }));
+test('offline, 64 min -> 1 h', () => eq(connectionText({ connection_status: 'offline', last_seen_minutes: 64 }), { offline: true, text: 'Offline · last reading 1 h ago' }));
+test('just now', () => eq(connectionText({ connection_status: 'recent', last_seen_minutes: 0 }).text, 'Updated just now'));
+
+test('null is a dash, never 0', () => eq(numberText(null, 1), '–'));
+test('number with digits', () => eq(numberText(4.25, 1), '4.3'));
+
+test('gas normal', () => eq(gasView({ state: 'raw_only', raw_adc: 275 }, 0).text, 'Normal'));
+test('gas rising (bit 16)', () => eq(gasView({ state: 'raw_only', raw_adc: 1416 }, 18), { text: 'Rising', sub: 'checked hourly', alert: true }));
+test('gas rising kept on a skipped cycle', () => eq(gasView({ state: 'not_measured_this_cycle', raw_adc: null }, 16).text, 'Rising'));
+test('gas warming', () => eq(gasView({ state: 'warming', raw_adc: null }, 0).text, 'Warming up'));
+test('gas missing', () => eq(gasView(undefined, 0).text, '–'));
+
+test('advice chips: gas rising + Item: None (design)', () =>
+  eq(adviceChips({ item: null, temperature_c: null, humidity_rh: 62.3, gas_state: 'raw_only', gas_rising: true }), ['Gas rising: yes', 'Item: None']));
+test('advice chips: item name and warming gas', () =>
+  eq(adviceChips({ item: { name: 'Tomatoes', quantity_g: 500 }, gas_state: 'warming', gas_rising: false }), ['Gas: warming up', 'Item: Tomatoes 500 g']));
+test('advice chips: waiting (inputs null) -> none', () => eq(adviceChips(null), []));
+test('gas rising text: kept on a skipped cycle, dash without measurement', () => {
+  eq(gasRisingText({ alarm_mask: 16, gas: { state: 'not_measured_this_cycle' } }), 'Gas rising: yes');
+  eq(gasRisingText({ alarm_mask: 0, gas: { state: 'raw_only', raw_adc: 275 } }), 'Gas rising: no');
+  eq(gasRisingText({ alarm_mask: 0, gas: { state: 'not_measured_this_cycle' } }), 'Gas: --');
+});
+test('item text: quantity is optional', () => {
+  eq(itemText({ name: 'Tomatoes', quantity_g: 500 }), 'Tomatoes (500 g)');
+  eq(itemText({ name: 'Garlic', quantity_g: null }), 'Garlic');
+});
+test('days ago counts calendar days', () => {
+  const now = new Date(2026, 11, 22, 0, 30);
+  eq(daysAgo(new Date(2026, 11, 22, 0, 5).toISOString(), now), 'today');
+  eq(daysAgo(new Date(2026, 11, 21, 23, 55).toISOString(), now), 'yesterday');
+  eq(daysAgo(new Date(2026, 11, 15, 12, 0).toISOString(), now), '7 days ago');
+});
+test('tile sub: optimal / too warm', () => {
+  eq(tileSub('temp', { alarm_mask: 0, temperature_c: 4.2 }, L), { text: 'Optimal (0–8)', tone: 'ok' });
+  eq(tileSub('temp', { alarm_mask: 2, temperature_c: 9.1 }, L).text, 'Too warm');
+});
+test('tile text: missing value is "--" with unit', () => { eq(tileText(null, 1, '°C'), '--°C'); eq(tileText(4.25, 1, '°C'), '4.3°C'); });
+test('gas list text: raw value labelled raw, not measured is a dash', () => {
+  eq(gasListText({ state: 'raw_only', raw_adc: 275 }), 'Gas: 275 (raw)');
+  eq(gasListText({ state: 'not_measured_this_cycle', raw_adc: null }), 'Gas: -');
+  eq(gasListText({ state: 'warming', raw_adc: null }), 'Gas: warming up');
+});
+test('system status gas text: yes/no, never the raw value', () => {
+  eq(gasStatusText({ state: 'raw_only', raw_adc: 640 }, 16), 'Gas rising: yes');
+  eq(gasStatusText({ state: 'raw_only', raw_adc: 275 }, 2), 'Gas rising: no');
+  eq(gasStatusText({ state: 'not_measured_this_cycle', raw_adc: null }, 18), 'Gas rising: yes');
+  eq(gasStatusText({ state: 'warming', raw_adc: null }, 0), 'Gas: warming up');
+  eq(gasStatusText({ state: 'fault', raw_adc: null }, 0), 'Gas: sensor error');
+  eq(gasStatusText(null, 0), 'Gas: -');
+});
+test('time range: exactly 24 h old is in, older is out', () => {
+  const now = Date.parse('2026-12-22T20:00:00Z');
+  eq(inLastHours({ received_at: '2026-12-21T20:00:00Z' }, 24, now), true);
+  eq(inLastHours({ received_at: '2026-12-21T19:59:59Z' }, 24, now), false);
+  eq(inLastHours({ received_at: '2026-12-11T12:31:48.508434Z' }, 168, now), false);
+});
+test('history row: gas warning badge with mask', () => {
+  const r = historyRow({ received_at: '2026-12-22T19:01:48Z', alarm_mask: 16, temperature_c: 4.5, humidity_rh: 68, gas: { state: 'raw_only', raw_adc: 1416 } }, L);
+  eq([r.tag.text, r.tone, r.vals], ['Gas rising (16)', 'warn', 'Temp: 4.5 °C • Hum: 68.0 %RH']);
+});
+test('history row: missing humidity -> Partial data, dash', () => {
+  const r = historyRow({ received_at: '2026-12-22T18:31:48Z', alarm_mask: 0, temperature_c: 4.1, humidity_rh: null, gas: { state: 'not_measured_this_cycle', raw_adc: null } }, L);
+  eq([r.tag.text, r.vals], ['Partial data', 'Temp: 4.1 °C • Hum: - %RH']);
+});
+test('history row: sensor error', () => {
+  const r = historyRow({ received_at: '2026-12-22T18:31:48Z', alarm_mask: 2, sensor_error: true, status: 'sensor_fault', temperature_c: null, humidity_rh: null, gas: null }, L);
+  eq([r.tag.text, r.tone], ['Sensor error', 'err']);
+});
+
+test('meter: limits at 20 % and 80 %, far values stay at the end, no value no mark', () => {
+  eq([meterAt(0, 0, 8), meterAt(4, 0, 8), meterAt(8, 0, 8)], [20, 50, 80]);
+  eq([meterAt(24.8, 0, 8), meterAt(-30, 0, 8), meterAt(null, 0, 8)], [100, 0, null]);
+});
+
+test('headline: colour and words for each state', () => {
+  const d = { status: 'monitoring', connection_status: 'recent', alarm_mask: 0, temperature_c: 4.2, humidity_rh: 66 };
+  eq(headline(d, L), { state: 'ok', title: 'All good.', text: 'The box is at 4.2 °C.' });
+  eq(headline({ ...d, alarm_mask: 2, temperature_c: 9.1 }, L), { state: 'warn', title: 'Too warm.', text: 'The box is at 9.1 °C.' });
+  eq(headline({ ...d, alarm_mask: 8, humidity_rh: 97 }, L), { state: 'warn', title: 'Too humid.', text: 'Humidity is at 97 %.' });
+  eq(headline({ ...d, alarm_mask: 18 }, L).title, 'Gas is rising.');
+  eq(headline({ ...d, status: 'waiting_for_data' }, L).state, 'wait');
+});
+test('headline: offline wins over a warning, a sensor error is never "All good"', () => {
+  eq(headline({ connection_status: 'offline', alarm_mask: 2, temperature_c: 9.1 }, L).state, 'off');
+  eq(headline({ connection_status: 'recent', status: 'sensor_fault', sensor_error: true, alarm_mask: 0 }, L), { state: 'warn', title: 'Sensor error.', text: 'Check the box.' });
+});
+test('headline: a missing temperature is said, never shown as 0 or "All good"', () =>
+  eq(headline({ connection_status: 'recent', status: 'monitoring', alarm_mask: 0, temperature_c: null, humidity_rh: 60 }, L), { state: 'ok', title: 'Monitoring.', text: 'Temperature is missing.' }));
+test('home and Alerts agree for every alarm_mask, and for offline and sensor errors', () => {
+  const d = { status: 'monitoring', connection_status: 'recent', temperature_c: 8.7, humidity_rh: 66, gas: { state: 'raw_only', raw_adc: 460 } };
+  const cases = [...Array(32).keys()].map((alarm_mask) => ({ ...d, alarm_mask }));
+  cases.push({ ...d, alarm_mask: 0, connection_status: 'offline' }, { ...d, alarm_mask: 0, status: 'sensor_fault', sensor_error: true });
+  for (const c of cases) eq([c.alarm_mask, ['warn', 'off'].includes(headline(c, L).state)], [c.alarm_mask, alertCards(c, L).length > 0]);
+});
+test('headline: outside the limits but no warning from the box yet is not "All good"', () => {
+  const d = { status: 'monitoring', connection_status: 'recent', alarm_mask: 0, temperature_c: 8.7, humidity_rh: 66 };
+  eq(headline(d, L), { state: 'ok', title: 'Monitoring.', text: 'The box is at 8.7 °C.' });
+  eq(headline({ ...d, temperature_c: 4, humidity_rh: 97 }, L).title, 'Monitoring.');
+  eq(headline({ ...d, temperature_c: 8 }, L).title, 'All good.');
+});
+test('history headline: within limits, too warm, exactly at the limit, no values', () => {
+  const r = (t) => ({ received_at: '2026-12-22T09:00:00Z', temperature_c: t });
+  eq(historyHeadline([r(4), r(6.8), r(null)], L), 'Warmest 6.8 °C, within the limits.');
+  eq(historyHeadline([r(4), r(8)], L), 'Warmest 8.0 °C, within the limits.');
+  eq(historyHeadline([r(4), r(9.1)], L).startsWith('Too warm: 9.1 °C on '), true);
+  eq(historyHeadline([r(4), r(-1)], L).startsWith('Too cold: -1.0 °C on '), true);
+  eq(historyHeadline([r(null)], L), 'No temperature values in this period.');
+});
+test('count text', () => eq([countText(1), countText(3), countText(12)], ['One thing', 'Three things', '12 things']));
+test('food picture: only for the right food, a label for the others', () =>
+  eq(['Tomatoes', 'cherry tomato', 'Lemon', 'Apples', 'Pineapple', 'Honey', null].map(foodPicture), ['tomato', 'tomato', 'lemon', 'apple', null, null, null]));
+test('food picture: Turkish names, capitals and accents', () =>
+  eq(['Patates', 'PATATES', 'ŞEFTALİ', 'Çilek', 'kırmızı biber', 'KIRMIZI ELMA', 'üzüm', 'Yumurta', 'kaşar peyniri', 'Süt', 'Ekmek', 'ILIK SÜT'].map(foodPicture),
+    ['potato', 'potato', 'peach', 'strawberry', 'pepper', 'apple', 'grape', 'egg', 'cheese', 'milk', 'bread', 'milk']));
+test('food picture: names with two food words', () =>
+  eq(['chicken eggs', 'tavuk eti', 'süt mısır', 'Eggplant', 'watermelon', 'sweet corn', 'dana eti'].map(foodPicture), ['egg', 'chicken', 'corn', 'eggplant', 'watermelon', 'corn', 'meat']));
+test('food picture: a food that only sounds alike gets a label', () =>
+  eq(['Peanut butter', 'olive oil', 'zeytinyağı', 'black pepper', 'kuru fasulye', 'sweet potatoes', 'taze soğan', 'grapefruit', 'diet cola'].map(foodPicture), Array(9).fill(null)));
+const files = FOOD_PICTURES.flatMap((n) => [`${n}-dark`, `${n}-ok`, `${n}-warn`, `plate-${n}-ok`, `plate-${n}-warn`]);
+const found = await Promise.all(files.map(async (f) => (await fetch(`../img/night-${f}.webp`)).ok));
+test('food picture: every food has its five pictures', () => eq(files.filter((f, i) => !found[i]), []));
+test('battery: percent, low, and nothing without a value', () =>
+  eq([{ battery_percentage: 85 }, { battery_percentage: 20 }, { battery_percentage: 0 }, { battery_percentage: null }, {}].map(batteryView),
+    [{ percent: 85, low: false }, { percent: 20, low: true }, { percent: 0, low: true }, null, null]));
+test('chart: a missing value breaks the line, gas has no numbers', () => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.id = 't';
+  const p = [5, 6, null, 7, 8].map((v, i) => ({ t: i * 1000, v, alert: false, label: '' }));
+  drawChart(svg, p, { digits: 0, limits: [], values: false, color: 'red' });
+  eq([svg.querySelectorAll('polyline').length, svg.querySelectorAll('text').length], [2, 0]);
+});
+
+test('storage conditions: word, tone and bar; nothing without a state', () =>
+  eq([{ state: 'within_limits', reason: 'Within 0 to 8 °C', outside_minutes: 0 }, { state: 'check', reason: 'Gas is rising', outside_minutes: 30 }, { state: 'poor', reason: '3 h above 8 °C', outside_minutes: 180 }, { state: null }, null].map(conditionsView),
+    [{ word: 'Within limits', tone: 'ok', reason: 'Within 0 to 8 °C', part: 0 }, { word: 'Check', tone: 'warn', reason: 'Gas is rising', part: 0.25 }, { word: 'Poor', tone: 'warn', reason: '3 h above 8 °C', part: 1 }, null, null]));
+
+test('freshness estimate: words, bar and mark', () =>
+  eq([{ state: 'on_track', track: { part: 0.2, soon_from: 0.5 } }, { state: 'check_soon', track: { part: 0.6, soon_from: 0.5 } }, { state: 'check_now', track: null }, { state: null, track: null }].map(freshnessView),
+    [{ word: 'On track', tone: 'ok', now: false, part: 0.2, mark: 0.5 }, { word: 'Check soon', tone: 'warn', now: false, part: 0.6, mark: 0.5 },
+      { word: 'Check now', tone: 'warn', now: true, part: 0, mark: 1 }, { word: 'Date needed', tone: 'unknown', now: false, part: 0, mark: 1 }]));
+
+const failed = results.filter((r) => r.startsWith('FAIL')).length;
+results.push(`${results.length - failed}/${results.length} tests passed`);
+document.getElementById('out').textContent = results.join('\n');
+</script>
+</body>
+</html>

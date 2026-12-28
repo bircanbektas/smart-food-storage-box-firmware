@@ -1,0 +1,60 @@
+{
+  "device_id": "p11-box-08A6F747F610",
+  "items": [
+    {
+      "check": null,
+      "checked_at": null,
+      "first_photo": null,
+      "latest_photo": null,
+      "item": {
+        "id": 2,
+        "name": "Tomatoes",
+        "quantity_g": 500,
+        "added_at": "2026-12-22T09:00:00Z",
+        "removed_at": null,
+        "label_date": null,
+        "opened_on": null
+      },
+      "state": "on_track",
+      "reasons": [
+        "Day 3, usually kept 7 days"
+      ],
+      "track": {
+        "basis": "usual",
+        "part": 0.29,
+        "soon_from": 1,
+        "text": "Usually 7 days (ripe, outside the refrigerator)"
+      },
+      "source": "USDA FoodKeeper",
+      "source_url": "https://www.foodsafety.gov/keep-food-safe/foodkeeper-app"
+    },
+    {
+      "check": null,
+      "checked_at": null,
+      "first_photo": null,
+      "latest_photo": null,
+      "item": {
+        "id": 1,
+        "name": "Garlic",
+        "quantity_g": 200,
+        "added_at": "2026-12-20T09:00:00Z",
+        "removed_at": null,
+        "label_date": null,
+        "opened_on": null
+      },
+      "state": "check_soon",
+      "reasons": [
+        "Day 5, usually kept 3 to 14 days"
+      ],
+      "track": {
+        "basis": "usual",
+        "part": 0.29,
+        "soon_from": 0.21,
+        "text": "Usually 3 to 14 days (single cloves)"
+      },
+      "source": "USDA FoodKeeper",
+      "source_url": "https://www.foodsafety.gov/keep-food-safe/foodkeeper-app"
+    }
+  ],
+  "disclaimer": "An estimate from dates, storage and photos. It is not a food-safety check."
+}

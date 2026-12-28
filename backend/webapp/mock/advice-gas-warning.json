@@ -1,0 +1,18 @@
+{
+  "device_id": "p11-box-demo-2",
+  "state": "ready",
+  "source": "rules",
+  "summary": "The gas level in the box is rising. Check the stored item and air the box.",
+  "inputs": {
+    "item": null,
+    "reading_received_at": "2026-12-22T19:22:53.144314Z",
+    "temperature_c": 9.4,
+    "humidity_rh": 71.8,
+    "gas_state": "raw_only",
+    "gas_rising": true,
+    "alarm_mask": 18
+  },
+  "disclaimer": "Storage guidance only. This is not a food-safety check.",
+  "generated_at": "2026-12-22T19:22:53.147112Z",
+  "refresh_available_at": "2026-12-22T19:27:53.147112Z"
+}

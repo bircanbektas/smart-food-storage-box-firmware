@@ -1,0 +1,9 @@
+*
+!*.py
+!requirements.txt
+!webapp
+!dashboard
+!deploy/emqx-ca.crt
+**/__pycache__
+**/.DS_Store
+**/.env*

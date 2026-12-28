@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060D10">
+  <title>Smart Box · Item</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/live.css">
+  <link rel="stylesheet" href="css/freshness.css">
+  <script src="js/nav.js"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F1B1E'/%3E%3Cg fill='none' stroke='white' stroke-width='2'%3E%3Crect x='6' y='10' width='20' height='13' rx='3'/%3E%3Cpath d='M6 15h20M14 19h4'/%3E%3C/g%3E%3C/svg%3E">
+</head>
+<body>
+  <main class="page">
+    <header class="top"><a class="icon-btn" href="items.html" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></a><span>Freshness</span><span class="icon-btn" aria-hidden="true"></span></header>
+    <h1 id="say" class="say">Loading…</h1>
+    <p id="added" class="seen"></p>
+    <p id="mock-note" class="mock-note" hidden>Test mode: saved example, not live data.</p>
+    <section id="error" class="message" role="alert" hidden><h2>Something went wrong</h2><p id="error-text"></p></section>
+
+    <div id="content" hidden>
+      <section id="estimate" class="gauge card" aria-live="polite">
+        <p class="top-line"><span>Estimate</span><b id="word"></b></p>
+        <span class="bar" aria-hidden="true"><i></i></span>
+        <p class="note"><span id="track-text"></span></p>
+        <ul id="reasons" class="reasons"></ul>
+      </section>
+
+      <h2>Does it look and smell normal?</h2>
+      <div class="choices">
+        <button id="normal" type="button" aria-pressed="false">Looks normal</button>
+        <button id="changed" type="button" class="changed" aria-pressed="false">Something changed</button>
+      </div>
+      <p id="checked" class="hint"></p>
+
+      <h2>Photos</h2>
+      <div id="photos" class="photos" hidden>
+        <img id="photo-first" alt="First photo of the item">
+        <img id="photo-latest" class="latest" alt="Latest photo of the item">
+        <input id="cut" type="range" min="0" max="100" value="50" aria-label="Compare the first and the latest photo">
+        <span class="handle" aria-hidden="true"></span>
+        <span id="tag-first" class="tag first"></span><span id="tag-latest" class="tag latest"></span>
+      </div>
+      <p id="photo-text" class="photo-text" aria-live="polite"></p>
+      <label id="take" class="big-btn" for="file"><span id="take-text">Take the first photo</span><input id="file" type="file" accept="image/*" capture="environment"></label>
+      <p class="hint">To compare, both photos are sent to Google Gemini. They are deleted here when you remove the item.</p>
+
+      <h2>Dates</h2>
+      <form id="dates">
+        <div class="two">
+          <label class="field">Package date<input id="label-date" type="date"></label>
+          <label class="field">Opened on<input id="opened-on" type="date"></label>
+        </div>
+        <button id="save" type="submit" class="quiet-btn">Save dates</button>
+      </form>
+      <p id="source" class="hint" hidden>Usual storage time: <a id="source-link" class="text-link" target="_blank" rel="noopener"></a></p>
+      <p id="disclaimer" class="hint"></p>
+    </div>
+  </main>
+
+  <nav class="nav" aria-label="Main">
+    <a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 12 4l8 5.5V20H4z"/><path d="M4 13h16"/></svg>Home</a>
+    <a class="active" aria-current="page" href="items.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5c-3.8-2.6-8 0-7.5 4.8C5 18 8.5 20.5 12 19c3.5 1.5 7-1 7.500-5.7C20 8.500 15.800 5.900 12 8.500z"/><path d="M12 8.500C12 6 13.200 4.300 15 3.500"/></svg>Items</a>
+    <a href="config.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Config</a>
+  </nav>
+  <script type="module" src="js/item.js"></script>
+</body>
+</html>

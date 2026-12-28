@@ -1,0 +1,64 @@
+/* Freshness estimate: the panel under the box, the item screen and the photo comparison. */
+.gauge { color: inherit; text-decoration: none; }
+a.gauge { display: block; transition: background-color 200ms ease; }
+a.gauge:active { background: var(--soft); }
+.gauge.unknown { --tone: var(--muted); }
+.gauge.now b::before { animation: call 1.8s ease-in-out infinite; }
+.gauge .more { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+.card { margin: 14px 0 0; border: 1px solid var(--line); border-radius: 22px; }
+.reasons { margin-top: 10px; list-style: none; }
+.reasons li { position: relative; padding: 4px 0 4px 18px; font-size: 15px; color: var(--ink-2); }
+.reasons li::before { content: ""; position: absolute; left: 2px; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--tone); }
+.reasons li:first-child { color: var(--ink); font-weight: 600; }
+.row .state { color: var(--ok); }
+.row .state.warn { color: var(--hot); }
+.row .state.unknown { color: var(--muted); }
+.row > a { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+
+/* ---- the own check ---- */
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.choices button { min-height: 52px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--card); font-weight: 600; cursor: pointer;
+  transition: scale 140ms var(--ease-out), background-color 240ms ease, border-color 240ms ease, color 240ms ease; }
+.choices button:active { scale: 0.96; }
+.choices button[aria-pressed="true"] { border-color: var(--ok); background: #12352B; color: var(--ok); }
+.choices .changed[aria-pressed="true"] { border-color: var(--hot); background: var(--hot-soft); color: var(--hot); }
+
+/* ---- photos: the first one below, the latest one above it, cut at the handle ---- */
+.photos { position: relative; aspect-ratio: 4 / 3; margin-top: 10px; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: var(--card); }
+.photos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.photos .latest { clip-path: inset(0 0 0 calc(100% * var(--cut, 0.5))); }
+.photos .handle { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; pointer-events: none; transform: translateX(calc(100% * var(--cut, 0.5))); }
+.photos .handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: var(--ink); }
+.photos .handle::after { content: "\2039\00a0\203A"; position: absolute; top: 50%; left: -19px; display: grid; place-items: center; width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 19px; font-weight: 700; }
+.photos input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.photos input:focus-visible ~ .handle::after { outline: 3px solid var(--ok); outline-offset: 2px; }
+.photos .tag { position: absolute; bottom: 12px; padding: 5px 11px; border-radius: 99px; background: rgb(6 13 16 / 0.78); font-size: 13px; font-weight: 600; pointer-events: none; }
+.photos .tag.first { left: 12px; }
+.photos .tag.latest { right: 12px; clip-path: none; }
+.photos.reveal .latest:not(.tag) { animation: photo-cut 1100ms var(--ease-out); }
+.photos.reveal .handle { animation: photo-handle 1100ms var(--ease-out); }
+/* While the AI compares: a line of light runs over the photo. */
+.photos.scanning::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34%; pointer-events: none;
+  background: linear-gradient(transparent, rgb(95 240 174 / 0.28) 92%, var(--ok)); animation: scan 1.7s ease-in-out infinite alternate; }
+.photo-text { min-height: 22px; margin-top: 10px; font-size: 15.5px; line-height: 1.4; font-weight: 500; }
+.photo-text.warn { color: var(--hot); }
+.big-btn input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.big-btn:focus-within { outline: 2px solid var(--ok); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.two input { padding: 0 12px; font-size: 16px; }
+.hint .text-link { padding: 11px 0; }
+
+@keyframes call { 50% { box-shadow: 0 0 0 7px rgb(255 169 94 / 0.16); } }
+@keyframes photo-cut { from { clip-path: inset(0 0 0 100%); } }
+@keyframes photo-handle { from { transform: translateX(100%); } }
+@keyframes scan { from { transform: translateY(-100%); } to { transform: translateY(195%); } }
+@media (max-width: 350px) { .choices, .two { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- inside the AI card: the estimate of the item the tip is about ---- */
+.ai .ai-fresh { display: block; margin: 14px 0 2px; padding: 12px 14px 11px; border: 1px solid var(--line); border-radius: 16px; background: var(--soft); }
+.ai .ai-fresh[hidden] { display: none; }
+.ai-fresh .top-line > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+.ai-fresh b { font-size: 16px; }
+.ai-fresh .bar { height: 5px; margin: 8px 0 7px; background: #2A4147; }
+.ai-fresh .bar::after { background: var(--soft); }
+.ai-fresh small { display: block; font-size: 13px; color: var(--muted); }

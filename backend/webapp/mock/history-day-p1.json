@@ -1,0 +1,870 @@
+{
+ "device_id": "p11-box-local-demo",
+ "count": 48,
+ "readings": [
+  {
+   "received_at": "2026-12-22T09:00:00Z",
+   "sequence": 48,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.25,
+   "humidity_rh": 63.8,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T08:30:00Z",
+   "sequence": 47,
+   "status": "condition_warning",
+   "alarm_mask": 16,
+   "temperature_c": 4.17,
+   "humidity_rh": 63.3,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 811,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T08:00:00Z",
+   "sequence": 46,
+   "status": "condition_warning",
+   "alarm_mask": 16,
+   "temperature_c": 4.09,
+   "humidity_rh": 62.9,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T07:30:00Z",
+   "sequence": 45,
+   "status": "condition_warning",
+   "alarm_mask": 16,
+   "temperature_c": 4.0,
+   "humidity_rh": 62.5,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 1114,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T07:00:00Z",
+   "sequence": 44,
+   "status": "condition_warning",
+   "alarm_mask": 16,
+   "temperature_c": 3.92,
+   "humidity_rh": 62.1,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T06:30:00Z",
+   "sequence": 43,
+   "status": "condition_warning",
+   "alarm_mask": 16,
+   "temperature_c": 3.83,
+   "humidity_rh": 61.7,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 1116,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T06:00:00Z",
+   "sequence": 42,
+   "status": "condition_warning",
+   "alarm_mask": 16,
+   "temperature_c": 3.75,
+   "humidity_rh": 61.3,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T05:30:00Z",
+   "sequence": 41,
+   "status": "condition_warning",
+   "alarm_mask": 16,
+   "temperature_c": 3.68,
+   "humidity_rh": 61.0,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 817,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T05:00:00Z",
+   "sequence": 40,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.61,
+   "humidity_rh": 60.7,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T04:30:00Z",
+   "sequence": 39,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.55,
+   "humidity_rh": 60.5,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 517,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T04:00:00Z",
+   "sequence": 38,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.5,
+   "humidity_rh": 60.3,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T03:30:00Z",
+   "sequence": 37,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.45,
+   "humidity_rh": 60.2,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 366,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T03:00:00Z",
+   "sequence": 36,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.42,
+   "humidity_rh": 60.1,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T02:30:00Z",
+   "sequence": 35,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.41,
+   "humidity_rh": 60.0,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 363,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T02:00:00Z",
+   "sequence": 34,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.4,
+   "humidity_rh": 60.0,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T01:30:00Z",
+   "sequence": 33,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.41,
+   "humidity_rh": 60.0,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 360,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T01:00:00Z",
+   "sequence": 32,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.42,
+   "humidity_rh": 60.1,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T00:30:00Z",
+   "sequence": 31,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.45,
+   "humidity_rh": 60.3,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 357,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-22T00:00:00Z",
+   "sequence": 30,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.49,
+   "humidity_rh": 60.5,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T23:30:00Z",
+   "sequence": 29,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.55,
+   "humidity_rh": 60.7,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 354,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T23:00:00Z",
+   "sequence": 28,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.61,
+   "humidity_rh": 61.0,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T22:30:00Z",
+   "sequence": 27,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.67,
+   "humidity_rh": 61.3,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 352,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T22:00:00Z",
+   "sequence": 26,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.75,
+   "humidity_rh": 61.6,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T21:30:00Z",
+   "sequence": 25,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 3.83,
+   "humidity_rh": 62.0,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 352,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T21:00:00Z",
+   "sequence": 24,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 5.86,
+   "humidity_rh": 62.4,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T20:30:00Z",
+   "sequence": 23,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 7.25,
+   "humidity_rh": 62.8,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 352,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T20:00:00Z",
+   "sequence": 22,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 7.33,
+   "humidity_rh": 63.2,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T19:30:00Z",
+   "sequence": 21,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 6.12,
+   "humidity_rh": 63.7,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 353,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T19:00:00Z",
+   "sequence": 20,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.25,
+   "humidity_rh": 64.1,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T18:30:00Z",
+   "sequence": 19,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.32,
+   "humidity_rh": 64.6,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 356,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T18:00:00Z",
+   "sequence": 18,
+   "status": "sensor_fault",
+   "alarm_mask": 0,
+   "temperature_c": null,
+   "humidity_rh": null,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": true,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T17:30:00Z",
+   "sequence": 17,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.45,
+   "humidity_rh": 65.4,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 359,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T17:00:00Z",
+   "sequence": 16,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.5,
+   "humidity_rh": 65.8,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T16:30:00Z",
+   "sequence": 15,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.55,
+   "humidity_rh": 66.2,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 362,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T16:00:00Z",
+   "sequence": 14,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.58,
+   "humidity_rh": 66.6,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T15:30:00Z",
+   "sequence": 13,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.59,
+   "humidity_rh": 66.9,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 365,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T15:00:00Z",
+   "sequence": 12,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.6,
+   "humidity_rh": 67.2,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T14:30:00Z",
+   "sequence": 11,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.59,
+   "humidity_rh": 67.4,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 367,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T14:00:00Z",
+   "sequence": 10,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.58,
+   "humidity_rh": 67.6,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T13:30:00Z",
+   "sequence": 9,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.55,
+   "humidity_rh": 67.8,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 367,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T13:00:00Z",
+   "sequence": 8,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.5,
+   "humidity_rh": 67.9,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T12:30:00Z",
+   "sequence": 7,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.45,
+   "humidity_rh": 68.0,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 367,
+    "baseline_adc": 365,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T12:00:00Z",
+   "sequence": 6,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.39,
+   "humidity_rh": 68.0,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": null,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T11:30:00Z",
+   "sequence": 5,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.32,
+   "humidity_rh": 68.0,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 365,
+    "baseline_adc": null,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T11:00:00Z",
+   "sequence": 4,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.25,
+   "humidity_rh": 67.9,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "not_measured_this_cycle",
+    "raw_adc": null,
+    "baseline_adc": null,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T10:30:00Z",
+   "sequence": 3,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.17,
+   "humidity_rh": 67.8,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "raw_only",
+    "raw_adc": 363,
+    "baseline_adc": null,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T10:00:00Z",
+   "sequence": 2,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.09,
+   "humidity_rh": 67.6,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "warming",
+    "raw_adc": null,
+    "baseline_adc": null,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  },
+  {
+   "received_at": "2026-12-21T09:30:00Z",
+   "sequence": 1,
+   "status": "monitoring",
+   "alarm_mask": 0,
+   "temperature_c": 4.0,
+   "humidity_rh": 67.4,
+   "pressure_hpa": 1012.5,
+   "battery_v": null,
+   "gas": {
+    "state": "warming",
+    "raw_adc": null,
+    "baseline_adc": null,
+    "unit": "adc_count"
+   },
+   "sensor_error": false,
+   "simulated": true
+  }
+ ]
+}

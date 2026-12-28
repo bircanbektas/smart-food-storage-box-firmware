@@ -1,0 +1,18 @@
+{
+  "device_id": "p11-box-demo-4",
+  "state": "sensor_issue",
+  "source": "rules",
+  "summary": "The latest readings are incomplete or delayed. Check the box's connection and sensor.",
+  "inputs": {
+    "item": null,
+    "reading_received_at": "2026-12-22T19:22:53.156916Z",
+    "temperature_c": null,
+    "humidity_rh": null,
+    "gas_state": "fault",
+    "gas_rising": false,
+    "alarm_mask": 0
+  },
+  "disclaimer": "Storage guidance only. This is not a food-safety check.",
+  "generated_at": "2026-12-22T19:22:53.159168Z",
+  "refresh_available_at": null
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>P11 Smart Box live</title>
+  <link rel="preload" as="image" href="/app/img/night-glass.webp">
+  <link rel="preload" as="image" href="/app/img/night-lid.webp">
+  <link rel="stylesheet" href="/app/css/scene.css">
+  <link rel="stylesheet" href="/app/css/live.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <main id="scene" class="scene" data-state="wait">
+    <canvas id="air" class="air" aria-hidden="true"></canvas>
+    <section class="window">
+      <ol id="path" aria-label="Data path">
+        <li id="node-box">Box</li>
+        <li id="node-mqtt">EMQX</li>
+        <li id="node-backend">Backend</li>
+      </ol>
+      <h1 aria-live="polite"><span id="say-title">Loading…</span><span id="say-text"></span></h1>
+      <p id="seen"></p>
+      <div id="box" class="box"></div>
+    </section>
+
+    <section class="panel">
+      <div id="temp-row" class="plot beam">
+        <header><h2>Temperature<small id="temp-note"></small></h2><b id="temp-value">-- °C</b></header>
+        <svg id="temp-chart" role="img" aria-label="Temperature over time"></svg>
+      </div>
+      <div id="hum-row" class="plot beam">
+        <header><h2>Humidity<small id="hum-note"></small></h2><b id="hum-value">-- %</b></header>
+        <svg id="hum-chart" role="img" aria-label="Humidity over time"></svg>
+      </div>
+      <div id="gas-row" class="gas"><h2>Gas<small id="gas-note"></small></h2><b id="gas-value">--</b></div>
+      <div class="ai">
+        <h2>AI Recommendation<span id="ai-item"></span></h2>
+        <p id="ai-summary" class="busy-text" aria-live="polite">Preparing storage advice…</p>
+        <p id="ai-fresh" hidden></p>
+        <p id="ai-disclaimer">Storage guidance only. This is not a food-safety check.</p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>

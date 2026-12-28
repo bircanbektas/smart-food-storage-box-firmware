@@ -1,0 +1,24 @@
+{
+  "device_id": "p11-box-08A6F747F610",
+  "count": 1,
+  "readings": [
+    {
+      "received_at": "2026-12-11T12:31:48.508434Z",
+      "sequence": 58,
+      "status": "condition_warning",
+      "alarm_mask": 2,
+      "temperature_c": 21.48,
+      "humidity_rh": 39.87,
+      "pressure_hpa": 998.44,
+      "battery_v": null,
+      "gas": {
+        "state": "disabled",
+        "raw_adc": null,
+        "baseline_adc": null,
+        "unit": "adc_count"
+      },
+      "sensor_error": false,
+      "simulated": false
+    }
+  ]
+}

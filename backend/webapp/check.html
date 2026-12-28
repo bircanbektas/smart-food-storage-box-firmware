@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P11 connection check</title>
+<style>
+body { font: 17px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 32rem; padding: 1.5rem; color: #1c2a26; background: #f5f8f6; }
+h1 { font-size: 1.4rem; }
+li { margin: .5rem 0; }
+</style>
+</head>
+<body>
+<h1>P11 connection check</h1>
+<ul>
+<li>Backend: <strong id="backend">checking…</strong></li>
+<li>MQTT broker: <strong id="mqtt">–</strong></li>
+<li>Latest reading: <strong id="reading">–</strong></li>
+<li>Storage advice: <strong id="advice">–</strong></li>
+</ul>
+<script>
+const box = new URLSearchParams(location.search).get("box") || "p11-box-08A6F747F610";
+const show = (id, text) => { document.getElementById(id).textContent = text; };
+const get = async (path) => {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return response.json();
+};
+const value = (number, unit) => number === null ? "–" : number + unit;
+
+async function check() {
+  try {
+    const health = await get("/health");
+    show("backend", "connected");
+    show("mqtt", health.mqtt_subscribed ? "connected" : "not connected");
+  } catch {
+    show("backend", "not reachable");
+    return;
+  }
+  try {
+    const latest = await get(`/boxes/${encodeURIComponent(box)}/latest`);
+    show("reading", `${value(latest.temperature_c, " °C")}, ${value(latest.humidity_rh, " % RH")}, ${latest.last_seen_minutes} min ago`);
+  } catch (error) {
+    show("reading", error.message === "HTTP 404" ? "no reading yet" : error.message);
+  }
+  try {
+    const advice = await get(`/boxes/${encodeURIComponent(box)}/advice`);
+    show("advice", advice.summary || "waiting for sensor readings");
+  } catch (error) {
+    show("advice", error.message);
+  }
+}
+check();
+</script>
+</body>
+</html>
