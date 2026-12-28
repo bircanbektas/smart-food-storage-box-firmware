@@ -96,5 +96,5 @@ For the phone-hotspot test, use the team's EMQX Cloud broker on port 8883 with T
   after a reset), and `uptime_ms` is similar on every wake-up.
 - A reset or power loss empties the queue. The number of dropped readings is printed on the
   serial port only.
-- Backend side: implemented and tested with generated messages by Umut (27.12.2026), not live yet.
+- Backend side: implemented by Umut, live and tested with the real box since 28.12.2026.
   Firmware side: on the box and tested since 28.12.2026.

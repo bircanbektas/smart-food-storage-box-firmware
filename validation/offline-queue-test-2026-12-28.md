@@ -4,7 +4,7 @@
 
 - Firmware 0.3.0-dev, commit `1cedb1e`, profile `esp32-box-fast-battery` (reading every 150 s).
 - Powered over USB, battery boost disconnected from VIN. Phone hotspot, MQTT over TLS, QoS 1.
-- Backend: the version that still uses `received_at` as the time of a reading.
+- Backend in this first test: still uses `received_at` as the time of a reading.
 - The phone hotspot was switched off; readings were triggered with the button.
 
 ## What happened (serial output and web app)
@@ -28,9 +28,26 @@ Web app, History > List: A, B and C arrived together at 12:10:11–12:10:12, D a
 4. A and B have the same `sequence` (1), `trigger` and `uptime_ms` (10395) but different values, so
    the backend must compare the other fields too when it removes duplicates.
 
+## Second test: time of late readings (new backend, box on battery)
+
+- Backend with `measured_at = received_at − sample_age_ms` went live at 12:19 (Umut Varol).
+- Box on battery. The hotspot was switched off for about 5 minutes, the button was pressed
+  during that time, then the hotspot was switched on again. No serial log (USB disconnected).
+- Web app, History > List afterwards:
+
+| Time | Temp / Hum | Gas |
+|---|---|---|
+| 12:27:53 | 20.8 °C / 46.0 % | -- |
+| 12:28:11 | 20.8 °C / 46.0 % | -- |
+| 12:29:54 | 20.9 °C / 45.9 % | -- |
+| 12:30:38 | 20.9 °C / 46.1 % | rising: no |
+| 12:34:40 | 21.1 °C / 45.5 % | -- |
+
+- **Result: passed.** The tester confirmed that the button readings appear at the times the button
+  was pressed; they are not piled up at the minute the hotspot came back. The gaps between the
+  regular readings (147 s and 242 s) match the normal cycle, so none is missing in this list.
+- The exact press times and which rows were sent late were not written down.
+
 ## Not tested yet
 
-- The time of late readings. In the app A and B show the time of arrival (12:10); from the serial
-  log they were taken at about 12:08:54 and 12:09:29. This needs the backend change
-  (`received_at − sample_age_ms`). The rewritten `sample_age_ms` is not printed on the serial port.
 - A full queue (more than 6 readings), a lost PUBACK and a long interruption on the real box.

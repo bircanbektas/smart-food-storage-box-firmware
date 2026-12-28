@@ -210,8 +210,8 @@ Kırmızı) adaptation of it to the decisions in the Week 3 and Week 4 reports.
 - Tests: **62/62** (new: queue order, full queue, too-long message, age rewrite, longest real message fits);
   all profiles build.
 - **Status: on the box since 28.12.2026.** Tested with the hotspot switched off: 2 readings stored
-  and sent later, none lost (`validation/offline-queue-test-2026-12-28.md`). The time of late
-  readings is only correct in the app after the backend change above.
+  and sent later, none lost (`validation/offline-queue-test-2026-12-28.md`). The backend
+  change above is live since 28.12.2026, 12:19; late readings show their real time in the app.
 
 ### Step 10 – battery level on the OLED (28.12.2026)
 - Bottom right of the display: battery level, e.g. `Bat 75%` (only with `SMARTBOX_BATTERY_ADC=1`).

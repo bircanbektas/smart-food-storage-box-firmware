@@ -75,7 +75,7 @@ offline queue, 2 readings stored without a connection and sent later (28.12).
 Details in `validation/`.
 
 **Limits of this version:** the offline queue holds at most 6 readings, and a reset or power loss
-empties it; late readings show the correct time in the app only after a backend change.
+empties it.
 There is no food-spoilage classification or shelf-life estimate; battery life (target ≥ 2 weeks)
 is only calculated, not measured. The `monitoring` status only says that the storage
 conditions are inside the limits; it does not mean "the food is safe to eat". The MQ-135 value
@@ -271,5 +271,5 @@ on a trusted local network. The product itself communicates over MQTT (team deci
 The checks are described in `docs/VALIDATION.md` and the test records in `validation/`
 (PC tests 63/63; all ESP32 profiles build). A successful build is not a hardware test.
 
-Next steps: check the time of late readings with the backend change, measure the current while awake and asleep to calculate the battery life, a longer
+Next steps: measure the current while awake and asleep to calculate the battery life, a longer
 refrigerator run down to about 4 °C, and a gas test with real food.
